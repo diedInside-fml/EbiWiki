@@ -1,0 +1,102 @@
+/* Header Styles */
+* {
+    font-family: 'Roboto', sans-serif;
+}
+
+.ebi-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 2rem;
+    background-color: white;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+    width: 100%;
+    max-width: none;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+}
+
+.ebi-logo-small {
+    width: 40px;
+    height: 40px;
+    background-color: #0066cc;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    font-weight: bold;
+    font-size: 14px;
+    background: none;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+.ebi-logo-img-small {
+    max-width: 60px;
+    max-height: 60px;
+    width: auto;
+    height: auto;
+    display: block;
+    background: none;
+}
+
+.logo-text {
+    position: relative;
+}
+
+    .logo-text::before {
+        content: "E";
+        position: relative;
+        z-index: 2;
+    }
+
+    .logo-text::after {
+        content: "BI";
+        position: relative;
+        z-index: 2;
+    }
+
+.search-container {
+    position: relative;
+}
+
+.search-input {
+    width: 300px;
+    padding: 0.5rem 2.5rem 0.5rem 1rem;
+    border: 1px solid #ddd;
+    border-radius: 25px;
+    font-size: 14px;
+    outline: none;
+}
+
+.search-icon {
+    position: absolute;
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #666;
+}
+
+.header-right {
+    display: flex;
+    gap: 2rem;
+}
+
+.nav-link {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: #333;
+    text-decoration: none;
+    font-size: 14px;
+    transition: color 0.3s;
+}
+
+    .nav-link:hover {
+        color: #0066cc;
+    }

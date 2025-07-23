@@ -1,0 +1,42 @@
+﻿<div class="sidebar">
+    <div class="sidebar-title">EBI POS Tutorial</div>
+    <div class="sidebar-section">
+        <button class="sidebar-link @(systemSetupOpen ? "active" : "")" @onclick="() => systemSetupOpen = !systemSetupOpen">
+            <i class="fas fa-th-large"></i> System Setup
+            <span class="chevron">
+                <i class="fas @(systemSetupOpen ? "fa-chevron-down" : "fa-chevron-right")"></i>
+            </span>
+        </button>
+        <div class="sidebar-dropdown" style="display:@(systemSetupOpen ? "block" : "none")">
+            <a class="sidebar-sublink" href="#">Branch</a>
+        </div>
+        <button class="sidebar-link"><i class="fas fa-file-invoice"></i> Accounting Setup</button>
+        <button class="sidebar-link"><i class="fas fa-user"></i> Employee Setup</button>
+        <button class="sidebar-link"><i class="fas fa-bullhorn"></i> Marketing</button>
+        <button class="sidebar-link" @onclick="() => customerOpen = !customerOpen">
+            <i class="fas fa-user-friends"></i> Customer
+            <span class="chevron">
+                <i class="fas @(customerOpen ? "fa-chevron-down" : "fa-chevron-right")"></i>
+            </span>
+        </button>
+        <div class="sidebar-dropdown" style="display:@(customerOpen ? "block" : "none")">
+            <a class="sidebar-sublink" href="#">Subitem 1</a>
+        </div>
+    </div>
+    <div class="sidebar-section-title">Modules</div>
+    <div class="sidebar-section">
+        <button class="sidebar-link"><i class="fas fa-comment-dots"></i> Whatsapp Blast</button>
+        <button class="sidebar-link"><i class="fas fa-calendar"></i> Appointment</button>
+    </div>
+    <div class="sidebar-section-title">Extras</div>
+    <div class="sidebar-section">
+        <button class="sidebar-link"><i class="fas fa-users"></i> Employees</button>
+        <button class="sidebar-link"><i class="fas fa-user-circle"></i> Clients</button>
+        <button class="sidebar-link"><i class="fas fa-layer-group"></i> Integration</button>
+    </div>
+</div>
+
+@code {
+    private bool systemSetupOpen = true;
+    private bool customerOpen = false;
+}

@@ -1,0 +1,25 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36301.6
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "EbiWiki5", "EbiWiki5\EbiWiki5.csproj", "{EDED7F8C-7917-447E-8821-7E53A114B769}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{EDED7F8C-7917-447E-8821-7E53A114B769}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EDED7F8C-7917-447E-8821-7E53A114B769}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EDED7F8C-7917-447E-8821-7E53A114B769}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EDED7F8C-7917-447E-8821-7E53A114B769}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {94BEA2C6-E760-4E3A-9F7D-27597FB6FF13}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,16 @@
+﻿@page "/auth"
+@using EbiWiki5.Components.Pages.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+
+<h3>Auth</h3>
+
+<AuthorizeView>
+    <Authorized>
+        <p>Authorized User</p>
+    </Authorized>
+
+    <NotAuthorized>
+        @* this logout is to delete outdated cookies *@
+        <Logout />
+    </NotAuthorized>
+</AuthorizeView>

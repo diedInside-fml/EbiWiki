@@ -1,0 +1,193 @@
+﻿@page "/"
+@using EbiWiki5.Components.Layout
+@using EbiWiki5.Models.ViewModels
+@using EbiWiki5.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ISubscriptionService SubscriptionService
+
+<PageTitle>EBI Software Wiki</PageTitle>
+
+<div class="ebi-wiki-container">
+    <!-- Header -->
+    <header class="ebi-header">
+        <div class="header-left">
+            <div class="ebi-logo-small">
+                <img src="images/EBI_Logo.png" alt="EBI Logo" class="ebi-logo-img-small" />
+            </div>
+        </div>
+        <div class="header-right">
+            <AuthorizeView>
+                <Authorized>
+                    <p style="padding-top: 14px">Logged in as @userName</p>
+                    <a style="padding-top: 14px" href="/AdminHome">Admin Dashboard</a>
+                </Authorized>
+
+                <NotAuthorized>
+                    <a href="/login" class="nav-link">
+                        <i class="fas fa-sign-in-alt"></i>
+                        Log in
+                    </a>
+                </NotAuthorized>
+            </AuthorizeView>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="ebi-main">
+        <div class="hero-section">
+            <div class="ebi-logo-large">
+                <img src="images/ebi_logo.png" alt="EBI Logo" class="ebi-logo-img-large" />
+            </div>
+            <h1 class="main-title">EBI Software Wiki</h1>
+        </div>
+
+        <div class="apps-section">
+            <a href="/pos" class="app-card-link">
+                <div class="app-card">
+                    <div class="app-icon">
+                        <img src="images/EBI_Pos.png" alt="POS System" class="app-img" />
+
+
+                    </div>
+                    <h3 class="app-title">EBI POS</h3>
+                </div>
+            </a>
+            <a href="/mobile" class="app-card-link">
+                <div class="app-card">
+                    <div class="app-icon">
+                        <img src="images/EBI_Mobile.png" alt="Mobile POS" class="app-img" />
+                    </div>
+                    <h3 class="app-title">EBI Mobile</h3>
+                </div>
+            </a>
+            <a href="/member-app" class="app-card-link">
+                <div class="app-card">
+                    <div class="app-icon">
+                        <img src="images/EBI-MemberApp-01.png" alt="Member App" class="app-img" />
+                    </div>
+                    <h3 class="app-title">EBI Member App</h3>
+                </div>
+            </a>
+        </div>
+
+        <div class="info-section">
+            <div class="company-info" style="width: 70%; margin: 0px auto 0px auto">
+                <h2>EBI Software Sdn Bhd</h2>
+                <p>Discover the power of SQL EBI POS system designed to take your business to the next level. With various features, our system offers everything you need to streamline operations and elevate your customer experiences.</p>
+            </div>
+            <div class="newsletter-section" style="width: 70%; margin: 0px auto 0px auto">
+                <h2>Newsletter</h2>
+                <EditForm Model="NewsLetterRequest" OnValidSubmit="HandleSubscription">
+                    <DataAnnotationsValidator/>
+                    <div class="newsletter-input-container">
+                        <InputText id="email" class="form-control" placeholder="Email" @bind-Value="NewsLetterRequest.Email"></InputText>
+                        <i class="fas fa-envelope newsletter-icon"></i>
+                    </div>
+                    <ValidationSummary class="alert alert-danger mt-3" />
+                    @if (!string.IsNullOrEmpty(ErrorMessage))
+                    {
+                        <div class="alert alert-danger mt-3">
+                            @ErrorMessage
+                        </div>
+                    }
+                    @if (!string.IsNullOrEmpty(SuccessMessage))
+                    {
+                        <div class="alert alert-success mt-3">
+                            @SuccessMessage
+                        </div>
+                    }
+                    <div class="form-group ">
+                        <button class="btn btn-primary btn-block" type="submit" disabled="@isLoading">
+                            @if (isLoading)
+                            {
+                                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                                <span class="sr-only">Loading...</span>
+                            }
+                            else if (isSuccess)
+                            {
+                                <span>Subscribed</span>
+                            }
+                            else
+                            {
+                                <span>Submit</span>
+                            }
+                        </button>
+                    </div>
+                </EditForm>
+                <br />
+                <p>Subscribe to our newsletter and unlock a world of exclusive benefits. Be the first to know about our latest products, special promotions, and exciting updates. Join our community of like-minded individuals who share a passion for Beauty/Spa/Wellness Software POS.</p>
+                <div class="social-icons">
+                    <a href="#" class="social-icon"><i class="fab fa-facebook-f"></i></a>
+                    <a href="#" class="social-icon"><i class="fab fa-twitter"></i></a>
+                    <a href="#" class="social-icon"><i class="fab fa-instagram"></i></a>
+                    <a href="#" class="social-icon"><i class="fab fa-youtube"></i></a>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="ebi-footer">
+        <div class="footer-content">
+            <span class="copyright">© 2025 All Rights Reserved</span>
+            <div class="footer-links">
+                <a href="#">Terms</a>
+                <a href="#">Privacy</a>
+                <a href="#">Cookies</a>
+            </div>
+        </div>
+    </footer>
+</div>
+
+@code {
+    [SupplyParameterFromForm]
+    private SubscriptionViewModel NewsLetterRequest { get; set; } = new();
+
+    private string? userName;
+    private bool isLoading = false;
+    private string? ErrorMessage;
+    private bool isSuccess = false;
+    private string? SuccessMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            userName = user.Identity.Name;
+        }
+    }
+
+    private async Task HandleSubscription()
+    {
+        isLoading = true;
+        ErrorMessage = null;
+        SuccessMessage = null;
+        isSuccess = false;
+
+        try
+        {
+            bool success = await SubscriptionService.AddSubscription(NewsLetterRequest.Email);
+            if (success)
+            {
+                SuccessMessage = "You have successfully subscribed to the newsletter!";
+                isSuccess = true;
+            }
+            else
+            {
+                ErrorMessage = "Email is repeated.";
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

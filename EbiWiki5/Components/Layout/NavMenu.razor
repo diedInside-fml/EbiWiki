@@ -1,0 +1,248 @@
+﻿@using Microsoft.AspNetCore.Components.Authorization
+
+<div class="sidebar">
+    <div class="sidebar-title">EBI POS Tutorial</div>
+
+    <!-- System Setup Section -->
+    <div class="sidebar-section">
+        <button class="sidebar-link @(systemSetupOpen ? "active" : "")" @onclick="() => ToggleDropdown(ref systemSetupOpen)">
+            <i class="fas fa-th-large"></i> System Setup
+            <span class="chevron">
+                <i class="fas @(systemSetupOpen ? "fa-chevron-down" : "fa-chevron-right")"></i>
+            </span>
+        </button>
+        <div class="sidebar-dropdown @(systemSetupOpen ? "open" : "")">
+            <NavLink class="sidebar-sublink" href="/branch" Match="NavLinkMatch.Prefix">
+                <i class="fas fa-code-branch"></i> Branch
+            </NavLink>
+            <NavLink class="sidebar-sublink" href="/company" Match="NavLinkMatch.Prefix">
+                <i class="fas fa-building"></i> Company
+            </NavLink>
+            <NavLink class="sidebar-sublink" href="/settings" Match="NavLinkMatch.Prefix">
+                <i class="fas fa-cog"></i> Settings
+            </NavLink>
+        </div>
+
+        <AuthorizeView>
+            <Authorized>
+                <div class="nav-item">
+                    <NavLink class="sidebar-link" href="/AdminSubscriptionList" Match="NavLinkMatch.Prefix">
+                        <i class="fa-solid fa-envelope"></i> Newsletter Subscriber
+                    </NavLink>
+                </div>
+            </Authorized>
+            <NotAuthorized>
+                @* Content for non-authorized users *@
+            </NotAuthorized>
+        </AuthorizeView>
+
+        <NavLink class="sidebar-link" href="/accounting" Match="NavLinkMatch.Prefix">
+            <i class="fas fa-calculator"></i> Accounting Setup
+        </NavLink>
+
+        <NavLink class="sidebar-link" href="/employees" Match="NavLinkMatch.Prefix">
+            <i class="fas fa-user"></i> Employee Setup
+        </NavLink>
+
+        <NavLink class="sidebar-link" href="/marketing" Match="NavLinkMatch.Prefix">
+            <i class="fas fa-bullhorn"></i> Marketing
+        </NavLink>
+
+        <button class="sidebar-link @(customerOpen ? "active" : "")" @onclick="() => ToggleDropdown(ref customerOpen)">
+            <i class="fas fa-user-friends"></i> Customer
+            <span class="chevron">
+                <i class="fas @(customerOpen ? "fa-chevron-down" : "fa-chevron-right")"></i>
+            </span>
+        </button>
+        <div class="sidebar-dropdown @(customerOpen ? "open" : "")">
+            <NavLink class="sidebar-sublink" href="/customer/list" Match="NavLinkMatch.Prefix">
+                <i class="fas fa-list"></i> Customer List
+            </NavLink>
+            <NavLink class="sidebar-sublink" href="/customer/groups" Match="NavLinkMatch.Prefix">
+                <i class="fas fa-users"></i> Customer Groups
+            </NavLink>
+            <NavLink class="sidebar-sublink" href="/customer/reports" Match="NavLinkMatch.Prefix">
+                <i class="fas fa-chart-bar"></i> Customer Reports
+            </NavLink>
+        </div>
+    </div>
+
+    <!-- Modules Section -->
+    <div class="sidebar-section-title">Modules</div>
+    <div class="sidebar-section">
+        <button class="sidebar-link @(modulesOpen ? "active" : "")" @onclick="() => ToggleDropdown(ref modulesOpen)">
+            <i class="fas fa-th-large"></i> All Modules
+            <span class="chevron">
+                <i class="fas @(modulesOpen ? "fa-chevron-down" : "fa-chevron-right")"></i>
+            </span>
+        </button>
+        <div class="sidebar-dropdown @(modulesOpen ? "open" : "")">
+            <NavLink class="sidebar-sublink" href="/whatsapp" Match="NavLinkMatch.Prefix">
+                <i class="fas fa-comment-dots"></i> Whatsapp Blast
+            </NavLink>
+            <NavLink class="sidebar-sublink" href="/appointment" Match="NavLinkMatch.Prefix">
+                <i class="fas fa-calendar"></i> Appointment
+            </NavLink>
+        </div>
+    </div>
+
+    <!-- Extras Section -->
+    <div class="sidebar-section-title">Extras</div>
+    <div class="sidebar-section">
+        <NavLink class="sidebar-link" href="/staff" Match="NavLinkMatch.Prefix">
+            <i class="fas fa-users"></i> Employees
+        </NavLink>
+
+        <NavLink class="sidebar-link" href="/clients" Match="NavLinkMatch.Prefix">
+            <i class="fas fa-user-circle"></i> Clients
+        </NavLink>
+
+        <NavLink class="sidebar-link" href="/integration" Match="NavLinkMatch.Prefix">
+            <i class="fas fa-layer-group"></i> Integration
+        </NavLink>
+    </div>
+</div>
+
+<style>
+    .sidebar {
+        width: 280px;
+        background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
+        color: black;
+        height: 100vh;
+        overflow-y: auto;
+        box-shadow: 2px 0 10px rgba(0,0,0,0.1);
+    }
+
+    .sidebar-title {
+        padding: 10px;
+        font-size: 1.4rem;
+        font-weight: bold;
+        text-align: center;
+        background: rgba(0,0,0,0.2);
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .sidebar-section {
+        padding: 10px 0;
+    }
+
+    .sidebar-section-title {
+        padding: 15px 20px 10px;
+        font-size: 0.9rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        color: black;
+        letter-spacing: 1px;
+        border-top: 1px solid rgba(255,255,255,0.1);
+        margin-top: 10px;
+    }
+
+    .sidebar-link {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        padding: 12px 20px;
+        color: black;
+        text-decoration: none;
+        background: transparent;
+        border: none;
+        cursor: pointer;
+        font-size: 0.95rem;
+        transition: all 0.3s ease;
+        position: relative;
+    }
+
+        .sidebar-link:hover {
+            background: rgba(255,255,255,0.1);
+            padding-left: 25px;
+        }
+
+        .sidebar-link.active {
+            background: rgba(52, 152, 219, 0.3);
+            border-left: 4px solid #3498db;
+        }
+
+        .sidebar-link i {
+            margin-right: 12px;
+            width: 16px;
+            text-align: center;
+        }
+
+    .chevron {
+        margin-left: auto;
+        transition: transform 0.3s ease;
+    }
+
+    .sidebar-dropdown {
+        max-height: 0;
+        overflow: hidden;
+        transition: max-height 0.3s ease;
+        background: rgba(0,0,0,0.2);
+    }
+
+        .sidebar-dropdown.open {
+            max-height: 300px;
+        }
+
+    .sidebar-sublink {
+        display: flex;
+        align-items: center;
+        padding: 10px 20px 10px 20px;
+        color: black;
+        text-decoration: none;
+        font-size: 0.9rem;
+        transition: all 0.3s ease;
+        border-left: 2px solid transparent;
+    }
+
+        .sidebar-sublink:hover {
+            color: gray;
+            background: rgba(255,255,255,0.05);
+            padding-left: 30px;
+        }
+
+        .sidebar-sublink.active {
+            color: #3498db;
+            background: rgba(52, 152, 219, 0.1);
+            border-left-color: #3498db;
+        }
+
+        .sidebar-sublink i {
+            margin-right: 10px;
+            width: 14px;
+            font-size: 0.8rem;
+        }
+
+    .nav-item {
+        margin: 0;
+    }
+
+    /* Custom Scrollbar */
+    .sidebar::-webkit-scrollbar {
+        width: 6px;
+    }
+
+    .sidebar::-webkit-scrollbar-track {
+        background: rgba(0,0,0,0.1);
+    }
+
+    .sidebar::-webkit-scrollbar-thumb {
+        background: rgba(255,255,255,0.3);
+        border-radius: 3px;
+    }
+
+        .sidebar::-webkit-scrollbar-thumb:hover {
+            background: rgba(255,255,255,0.5);
+        }
+</style>
+
+@code {
+    private bool systemSetupOpen = false;
+    private bool customerOpen = false;
+    private bool modulesOpen = false;
+
+    private void ToggleDropdown(ref bool dropdownState)
+    {
+        dropdownState = !dropdownState;
+    }
+}

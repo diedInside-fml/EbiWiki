@@ -1,0 +1,109 @@
+﻿@page "/login"
+@using System.ComponentModel.DataAnnotations
+@using BlazorSimpleAuth
+@layout EmptyLayout
+@using EbiWiki5.Components.Layout
+@using EbiWiki5.Models.ViewModels
+@using EbiWiki5.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@rendermode InteractiveServer
+@inject UserService UserService
+@inject AuthenticationStateProvider AuthenticationStateProvider 
+@inject IHttpContextAccessor HttpContextAccessor
+@inject NavigationManager NavigationManager
+
+<div class="header-left" style="padding-left: 8px; padding-top: 16px">
+    <div class="ebi-logo-small">
+        <a href="/">
+            <img src="images/EBI_Logo.png" alt="EBI Logo" class="ebi-logo-img-small" />
+        </a> 
+    </div>
+</div>
+
+<div class="d-flex flex-column justify-content-center align-items-center vh-50">
+    <div>
+        <img src="images/EBI_Logo.png" alt="EBI Logo" width="230" />
+    </div>
+    <div class="card shadow-sm p-4" style="width: 100%; max-width: 400px;">
+        
+        <div class="card-body">
+            <h3 class="text-center mb-4">Login</h3>
+            <EditForm Model="LoginRequest" OnValidSubmit="HandleLogin">
+                <DataAnnotationsValidator />
+                
+                <div class="form-group">
+                    <label for="email">Email:</label>
+                    <InputText id="email" class="form-control" @bind-Value="LoginRequest.Email" />
+                </div>
+                <div class="form-group mt-3">
+                    <label for="password">Password:</label>
+                    <InputText id="password" type="password" class="form-control" @bind-Value="LoginRequest.Password" />
+                </div>
+                <div class="form-group mt-4 text-center">
+                    <button class="btn btn-primary btn-block" type="submit" disabled="@isLoading">
+                        @if (isLoading)
+                        {
+                            <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                            <span class="sr-only">Loading...</span>
+                        }
+                        else
+                        {
+                            <span>Login</span>
+                        }
+                    </button>
+                </div>
+                <ValidationSummary />
+                @if (!string.IsNullOrEmpty(ErrorMessage))
+                {
+                    <div class="alert alert-danger mt-3">
+                        @ErrorMessage
+                    </div>
+                }
+            </EditForm>
+        </div>
+    </div>
+</div>
+
+@code {
+
+    [SupplyParameterFromForm]
+    private UserAccountViewModel LoginRequest { get; set; } = new();
+
+    private string? ErrorMessage;
+    private bool isLoading = false;
+
+    /*since the component is loaded HttpContext can't be access and change response,
+    this is a problem unique to rendermode of server interactive, headers are sent once
+    then it cannot be interact because SignalR is in control and changing headers will
+    interfere with SignalR connection the login needed to be done before the page is loaded
+    One of the simplest solution https://www.youtube.com/watch?v=CpJh_j88_Lw is proposed
+    by Saeed Esmaeelinejad*/
+    private async Task HandleLogin()
+    {
+        isLoading = true;
+        try
+        {
+            // var user = await UserService.ValidateUserAccount(LoginRequest.Email, LoginRequest.Password);
+            // if(user==null)
+            // {
+            //     ErrorMessage = "Invalid Email or Password";
+            // }
+
+            //Custom because we don't want the full suite of identity, too messy and code not needed
+            var customAuthenticationStateProvider = (CustomAuthStateProvider)AuthenticationStateProvider;
+            //validation is done here
+            var token = await customAuthenticationStateProvider.Login(LoginRequest.Email, LoginRequest.Password);
+
+            //must be force load to force refreshes to the page
+            NavigationManager.NavigateTo("/postlogin?Token=" + token, forceLoad: true);
+        }
+        catch (Exception ex)
+        {
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            isLoading = false;
+        }
+    }
+}

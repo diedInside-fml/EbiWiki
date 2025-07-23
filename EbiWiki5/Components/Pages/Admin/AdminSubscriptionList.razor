@@ -1,0 +1,114 @@
+﻿@page "/AdminSubscriptionList"
+@using EbiWiki5.Components.Layout
+@using EbiWiki5.Models.Entities
+@using EbiWiki5.Services
+@layout MainLayout
+@inject ISubscriptionService SubscriptionService
+
+@using EbiWiki5.Components.Pages.Identity
+@using Microsoft.AspNetCore.Components.Authorization
+
+<h3>Newsletter Subscriptions</h3>
+
+
+
+<AuthorizeView>
+    <Authorized>
+        @if (subscriptions == null)
+        {
+            <p>Loading...</p>
+        }
+        else if (!subscriptions.Any())
+        {
+            <p>No subscriptions found.</p>
+        }
+        else
+        {
+            <table class="table table-bordered table-striped">
+                <thead>
+                    <tr>
+                        <th>Email</th>
+                        <th>Subscribed At</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in subscriptions)
+                    {
+                        <tr>
+                            <td>@s.Email</td>
+                            <td>@s.SubscribeAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@(s.IsActive ? "Active" : "Inactive")</td>
+                            <td>
+                                @if (s.IsActive)
+                                {
+                                    <button class="btn btn-sm btn-danger" @onclick="() => ToggleSubscriptionState(s.SubscriptionID)">Inactivate</button>
+                                }
+                                else
+                                {
+                                    <button class="btn btn-sm btn-success" @onclick="() => ToggleSubscriptionState(s.SubscriptionID)">Activate</button>
+                                }
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+
+            <div class="d-flex justify-content-between">
+                <button class="btn btn-secondary" @onclick="PreviousPage" disabled="@(_pageIndex == 1)">Previous</button>
+                <span>Page @_pageIndex of @_totalPages</span>
+                <button class="btn btn-secondary" @onclick="NextPage" disabled="@(_pageIndex == _totalPages)">Next</button>
+            </div>
+        }
+    </Authorized>
+
+    <NotAuthorized>
+        @* this logout is to delete outdated cookies *@
+        <Logout />
+    </NotAuthorized>
+</AuthorizeView>
+
+@code {
+    private List<Subscription>? subscriptions;
+    private int _pageIndex = 1;
+    private int _pageSize = 10;
+    private int _totalPages = 1;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadSubscriptionsAsync();
+    }
+
+    private async Task LoadSubscriptionsAsync()
+    {
+        var total = await SubscriptionService.GetTotalSubscriptions();
+        _totalPages = (int)Math.Ceiling(total / (double)_pageSize);
+
+        subscriptions = await SubscriptionService.GetSubscriptions(_pageIndex, _pageSize);
+    }
+
+    private async Task ToggleSubscriptionState(int id)
+    {
+        await SubscriptionService.SwitchSubscriptionState(id);
+        await LoadSubscriptionsAsync();
+    }
+
+    private async Task NextPage()
+    {
+        if (_pageIndex < _totalPages)
+        {
+            _pageIndex++;
+            await LoadSubscriptionsAsync();
+        }
+    }
+
+    private async Task PreviousPage()
+    {
+        if (_pageIndex > 1)
+        {
+            _pageIndex--;
+            await LoadSubscriptionsAsync();
+        }
+    }
+}

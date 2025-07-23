@@ -1,0 +1,227 @@
+﻿@page "/wiki-navigation"
+@using EbiWiki5.Models.Entities
+@using EbiWiki5.Data
+@using EbiWiki5.Services
+@using Microsoft.EntityFrameworkCore
+@inject TopicPageService TopicPageService
+@inject AppDbContext DbContext
+@inject IJSRuntime JSRuntime
+
+<h3>Wiki Navigation</h3>
+
+<div class="wiki-navigation">
+    @if (systems != null && systems.Any())
+    {
+        @foreach (var system in systems)
+        {
+            <div class="nav-item system-item">
+                <div class="nav-header" @onclick="() => ToggleSystem(system.SystemID)">
+                    <i class="@(expandedSystems.Contains(system.SystemID) ? "fas fa-chevron-down" : "fas fa-chevron-right")"></i>
+                    <span class="nav-title">📁 @system.SystemName</span>
+                </div>
+
+                @if (expandedSystems.Contains(system.SystemID))
+                {
+                    <div class="nav-children">
+                        @foreach (var category in system.Categories.Where(c => c.isActive))
+                        {
+                            <div class="nav-item category-item">
+                                <div class="nav-header" @onclick="() => ToggleCategory(category.CategoryID)">
+                                    <i class="@(expandedCategories.Contains(category.CategoryID) ? "fas fa-chevron-down" : "fas fa-chevron-right")"></i>
+                                    <span class="nav-title">🗂️ @category.CategoryName</span>
+                                    <small class="description">@category.CaregoryDescription</small>
+                                </div>
+
+                                @if (expandedCategories.Contains(category.CategoryID))
+                                {
+                                    <div class="nav-children">
+                                        @foreach (var topic in category.Topics.Where(t => t.ParentTopicId == null))
+                                        {
+                                            @RenderTopic(topic, 0)
+                                        }
+                                    </div>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        }
+    }
+    else
+    {
+        <div class="loading">Loading navigation...</div>
+    }
+</div>
+
+@code {
+    private List<Systems> systems = new();
+    private HashSet<int> expandedSystems = new();
+    private HashSet<int> expandedCategories = new();
+    private HashSet<int> expandedTopics = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadNavigation();
+    }
+
+    private async Task LoadNavigation()
+    {
+        try
+        {
+            systems = await TopicPageService.GetSystemData();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error loading navigation: {ex.Message}");
+        }
+    }
+
+    private void ToggleSystem(int systemId)
+    {
+        if (expandedSystems.Contains(systemId))
+            expandedSystems.Remove(systemId);
+        else
+            expandedSystems.Add(systemId);
+    }
+
+    private void ToggleCategory(int categoryId)
+    {
+        if (expandedCategories.Contains(categoryId))
+            expandedCategories.Remove(categoryId);
+        else
+            expandedCategories.Add(categoryId);
+    }
+
+    private void ToggleTopic(int topicId)
+    {
+        if (expandedTopics.Contains(topicId))
+            expandedTopics.Remove(topicId);
+        else
+            expandedTopics.Add(topicId);
+    }
+
+    private RenderFragment RenderTopic(Topic topic, int level) => __builder =>
+    {
+        var hasChildren = topic.ChildTopics?.Any() == true;
+        var hasPages = topic.Pages?.Any() == true;
+        var levelClass = $"topic-level-{level}";
+
+        <div class="nav-item topic-item @levelClass">
+            <div class="nav-header" @onclick="() => ToggleTopic(topic.TopicID)">
+                @if (hasChildren || hasPages)
+                {
+                    <i class="@(expandedTopics.Contains(topic.TopicID) ? "fas fa-chevron-down" : "fas fa-chevron-right")"></i>
+                }
+                else
+                {
+                    <i class="fas fa-circle" style="font-size: 8px; opacity: 0.5;"></i>
+                }
+                <span class="nav-title">
+                    @for (int i = 0; i < level; i++)
+                    {
+                        <span class="indent">└─</span>
+                    }
+                    📄 @topic.TopicName
+                </span>
+            </div>
+
+            @if (expandedTopics.Contains(topic.TopicID))
+            {
+                <div class="nav-children">
+                    @* Render Pages *@
+                    @if (topic.Pages?.Any() == true)
+                    {
+                        @foreach (var pages in topic.Pages.Where(p => p.IsActive))
+                        {
+                            <div class="nav-item page-item">
+                                <div class="page-header">
+                                    <span class="page-title">
+                                        @for (int i = 0; i <= level; i++)
+                                        {
+                                            <span class="indent">└─</span>
+                                        }
+                                        📝 @pages.Title
+                                    </span>
+                                    <div class="page-actions">
+                                        <button class="btn-action view" @onclick="() => ViewPage(pages.PageID)" title="View Page">
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn-action edit" @onclick="() => EditPage(pages.PageID)" title="Edit Page">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn-action hide" @onclick="() => HidePage(pages.PageID)" title="Hide Page">
+                                            <i class="fas fa-eye-slash"></i>
+                                        </button>
+                                        <button class="btn-action delete" @onclick="() => DeletePage(pages.PageID)" title="Delete Page">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="page-meta">
+                                    <small>Version: @pages.Version | Updated: @pages.LastUpdatedAt.ToString("MM/dd/yyyy")</small>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                    @* Render Child Topics *@
+                    @if (topic.ChildTopics?.Any() == true)
+                    {
+                        @foreach (var childTopic in topic.ChildTopics)
+                        {
+                            @RenderTopic(childTopic, level + 1)
+                        }
+                    }
+                </div>
+            }
+        </div>
+    };
+
+    private async Task ViewPage(int pageId)
+    {
+        // Navigate to page view
+        await JSRuntime.InvokeVoidAsync("alert", $"Viewing page {pageId}");
+        // Navigation.NavigateTo($"/page/view/{pageId}");
+    }
+
+    private async Task EditPage(int pageId)
+    {
+        // Navigate to page edit
+        await JSRuntime.InvokeVoidAsync("alert", $"Editing page {pageId}");
+        // Navigation.NavigateTo($"/page/edit/{pageId}");
+    }
+
+    private async Task HidePage(int pageId)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to hide this page?");
+        if (confirmed)
+        {
+            var page = await DbContext.Pages.FindAsync(pageId);
+            if (page != null)
+            {
+                page.IsActive = false;
+                page.LastUpdatedAt = DateTime.Now;
+                await DbContext.SaveChangesAsync();
+                await LoadNavigation();
+            }
+        }
+    }
+
+    private async Task DeletePage(int pageId)
+    {
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this page? This action cannot be undone.");
+        if (confirmed)
+        {
+            var page = await DbContext.Pages.FindAsync(pageId);
+            if (page != null)
+            {
+                DbContext.Pages.Remove(page);
+                await DbContext.SaveChangesAsync();
+                await LoadNavigation();
+            }
+        }
+    }
+}
+
