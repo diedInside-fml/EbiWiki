@@ -10,10 +10,10 @@ namespace BlazorSimpleAuth;
 
 public class CustomAuthStateProvider : AuthenticationStateProvider
 {
-    private readonly UserService _userService;
+    private readonly IUserService _userService;
     private readonly IHttpContextAccessor _httpContextAccessor;
 
-    public CustomAuthStateProvider(UserService userService, IHttpContextAccessor httpContextAccessor)
+    public CustomAuthStateProvider(IUserService userService, IHttpContextAccessor httpContextAccessor)
     {
         _userService = userService;
         _httpContextAccessor = httpContextAccessor;

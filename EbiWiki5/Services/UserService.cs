@@ -4,7 +4,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace EbiWiki5.Services
 {
-    public class UserService
+    public class UserService : IUserService
     {
         private readonly AppDbContext _context;
 
