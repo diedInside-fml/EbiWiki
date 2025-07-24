@@ -16,6 +16,8 @@ namespace EbiWiki5.Models.Entities
         public int LastUpdatedByUserID { get; set; }
         public UserAccount UpdatedBy { get; set; }
         public bool IsActive { get; set; }
+        public int TopicID { get; set; }
+        public Topic Topic { get; set; }
 
     }
 }

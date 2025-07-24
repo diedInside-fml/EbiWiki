@@ -14,6 +14,14 @@
 
 <AuthorizeView>
     <Authorized>
+        <div class="input-group mb-3">
+            <input class="form-control"
+                   type="text"
+                   placeholder="Search by email..."
+                   @bind="searchTerm" />
+
+            <button class="btn btn-primary" @onclick="Search">Search</button>
+        </div>
         @if (subscriptions == null)
         {
             <p>Loading...</p>
@@ -74,18 +82,24 @@
     private int _pageIndex = 1;
     private int _pageSize = 10;
     private int _totalPages = 1;
+    private string searchTerm = "";
+
+    private async Task Search()
+    {
+        _pageIndex = 1;
+        await LoadSubscriptionsAsync();
+    }
 
     protected override async Task OnInitializedAsync()
     {
         await LoadSubscriptionsAsync();
     }
 
-    private async Task LoadSubscriptionsAsync()
+        private async Task LoadSubscriptionsAsync()
     {
-        var total = await SubscriptionService.GetTotalSubscriptions();
+        int total = await SubscriptionService.GetTotalSubscriptions(searchTerm);
         _totalPages = (int)Math.Ceiling(total / (double)_pageSize);
-
-        subscriptions = await SubscriptionService.GetSubscriptions(_pageIndex, _pageSize);
+        subscriptions = await SubscriptionService.GetSubscriptions(_pageIndex, _pageSize, searchTerm);
     }
 
     private async Task ToggleSubscriptionState(int id)
@@ -110,5 +124,11 @@
             _pageIndex--;
             await LoadSubscriptionsAsync();
         }
+    }
+    private async Task OnSearchChanged(ChangeEventArgs e)
+    {
+        searchTerm = e.Value?.ToString() ?? "";
+        _pageIndex = 1; // Reset to first page on new search
+        await LoadSubscriptionsAsync();
     }
 }

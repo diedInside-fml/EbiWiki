@@ -34,18 +34,25 @@ namespace EbiWiki5.Services
             return true;
         }
 
-        public async Task<List<Subscription>> GetSubscriptions(int pageIndex, int pageSize)
+        public async Task<List<Subscription>> GetSubscriptions(int pageIndex, int pageSize, string searchTerm)
         {
-            return await _context.Subscriptions
+            var query = _context.Subscriptions.AsQueryable();
+
+            if (!string.IsNullOrWhiteSpace(searchTerm))
+            {
+                query = query.Where(s => s.Email.Contains(searchTerm));
+            }
+
+            return await query
                 .OrderByDescending(s => s.SubscribeAt)
                 .Skip((pageIndex - 1) * pageSize)
                 .Take(pageSize)
                 .ToListAsync();
         }
 
-        public async Task<int> GetTotalSubscriptions()
+        public async Task<int> GetTotalSubscriptions(string searchTerm)
         {
-            return await _context.Subscriptions.CountAsync();
+            return await _context.Subscriptions.Where(s => s.Email.Contains(searchTerm)).CountAsync();
         }
 
         public async Task<bool> SwitchSubscriptionState(int id)

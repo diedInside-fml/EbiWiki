@@ -20,7 +20,7 @@ builder.Services.AddCascadingAuthenticationState();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<AuthenticationStateProvider, CustomAuthStateProvider>();
 builder.Services.AddScoped<ISubscriptionService, SubscriptionService>();
-builder.Services.AddScoped<TopicPageService>();
+builder.Services.AddScoped<ITopicPageService, TopicPageService>();
 builder.Services.AddHttpContextAccessor();
 
 var app = builder.Build();

@@ -67,7 +67,7 @@ namespace EbiWiki5.Migrations
 
                     b.HasIndex("UpdatedById");
 
-                    b.ToTable("Categories", (string)null);
+                    b.ToTable("Categories");
                 });
 
             modelBuilder.Entity("EbiWiki5.Models.Entities.Pages", b =>
@@ -101,7 +101,7 @@ namespace EbiWiki5.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
-                    b.Property<int?>("TopicID")
+                    b.Property<int>("TopicID")
                         .HasColumnType("int");
 
                     b.Property<int>("UpdatedById")
@@ -119,7 +119,7 @@ namespace EbiWiki5.Migrations
 
                     b.HasIndex("UpdatedById");
 
-                    b.ToTable("Pages", (string)null);
+                    b.ToTable("Pages");
                 });
 
             modelBuilder.Entity("EbiWiki5.Models.Entities.Subscription", b =>
@@ -142,7 +142,7 @@ namespace EbiWiki5.Migrations
 
                     b.HasKey("SubscriptionID");
 
-                    b.ToTable("Subscriptions", (string)null);
+                    b.ToTable("Subscriptions");
                 });
 
             modelBuilder.Entity("EbiWiki5.Models.Entities.Systems", b =>
@@ -159,7 +159,7 @@ namespace EbiWiki5.Migrations
 
                     b.HasKey("SystemID");
 
-                    b.ToTable("Systems", (string)null);
+                    b.ToTable("Systems");
                 });
 
             modelBuilder.Entity("EbiWiki5.Models.Entities.Topic", b =>
@@ -199,7 +199,7 @@ namespace EbiWiki5.Migrations
 
                     b.HasIndex("UpdatedByUserId");
 
-                    b.ToTable("Topics", (string)null);
+                    b.ToTable("Topics");
                 });
 
             modelBuilder.Entity("EbiWiki5.Models.Entities.UserAccount", b =>
@@ -220,7 +220,7 @@ namespace EbiWiki5.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("UserAccounts", (string)null);
+                    b.ToTable("UserAccounts");
 
                     b.HasData(
                         new
@@ -266,9 +266,11 @@ namespace EbiWiki5.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("EbiWiki5.Models.Entities.Topic", null)
+                    b.HasOne("EbiWiki5.Models.Entities.Topic", "Topic")
                         .WithMany("Pages")
-                        .HasForeignKey("TopicID");
+                        .HasForeignKey("TopicID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("EbiWiki5.Models.Entities.UserAccount", "UpdatedBy")
                         .WithMany()
@@ -277,6 +279,8 @@ namespace EbiWiki5.Migrations
                         .IsRequired();
 
                     b.Navigation("CreatedByUser");
+
+                    b.Navigation("Topic");
 
                     b.Navigation("UpdatedBy");
                 });

@@ -5,8 +5,8 @@ namespace EbiWiki5.Services
     public interface ISubscriptionService
     {
         Task<bool> AddSubscription(string email);
-        Task<List<Subscription>> GetSubscriptions(int pageIndex, int pageSize);
-        Task<int> GetTotalSubscriptions();
+        Task<List<Subscription>> GetSubscriptions(int pageIndex, int pageSize, string searchTerm);
+        Task<int> GetTotalSubscriptions(string searchTerm);
         Task<bool> SwitchSubscriptionState(int id);
     }
 }

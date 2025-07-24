@@ -3,39 +3,68 @@
 @using EbiWiki5.Data
 @using EbiWiki5.Services
 @using Microsoft.EntityFrameworkCore
-@inject TopicPageService TopicPageService
-@inject AppDbContext DbContext
+@inject ITopicPageService TopicPageService
 @inject IJSRuntime JSRuntime
 
 <h3>Wiki Navigation</h3>
 
 <div class="wiki-navigation">
-    @if (systems != null && systems.Any())
+    @* check if anything exist in system name*@
+    @if (systemNames != null && systemNames.Any())
     {
-        @foreach (var system in systems)
+        @foreach (var system in systemNames)
         {
             <div class="nav-item system-item">
+                @* when clicked it will place the system into a HashSet to indicate that it is trying to expanded
+                    or removed from hashset to indicate that it is trying to collapse
+                *@
                 <div class="nav-header" @onclick="() => ToggleSystem(system.SystemID)">
-                    <i class="@(expandedSystems.Contains(system.SystemID) ? "fas fa-chevron-down" : "fas fa-chevron-right")"></i>
+                    @* Check it is expanded to show icon arrow down if collapse to show icon arrow right*@
+                    <i class="@(expandedSystems.Contains(system.SystemID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                     <span class="nav-title">📁 @system.SystemName</span>
+                    @* Show loading when it is trying to load the data*@
+                    @if (loadingCategories.Contains(system.SystemID))
+                    {
+                        <small class="loading-indicator">Loading...</small>
+                    }
+                    <div class="page-actions">
+                        @* to not bubble up the click with the click event of parent div wont collapse or expand*@
+                        <button class="btn-action view" title="View Page" @onclick:stopPropagation>
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
+                            <i class="fas fa-eye-slash"></i>
+                        </button>
+                        <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
                 </div>
+                
 
-                @if (expandedSystems.Contains(system.SystemID))
+                @if (expandedSystems.Contains(system.SystemID) && categoryNames.ContainsKey(system.SystemID))
                 {
                     <div class="nav-children">
-                        @foreach (var category in system.Categories.Where(c => c.isActive))
+                        @foreach (var category in categoryNames[system.SystemID])
                         {
                             <div class="nav-item category-item">
                                 <div class="nav-header" @onclick="() => ToggleCategory(category.CategoryID)">
-                                    <i class="@(expandedCategories.Contains(category.CategoryID) ? "fas fa-chevron-down" : "fas fa-chevron-right")"></i>
+                                    <i class="@(expandedCategories.Contains(category.CategoryID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                                     <span class="nav-title">🗂️ @category.CategoryName</span>
-                                    <small class="description">@category.CaregoryDescription</small>
+                                    <small class="description">@category.Description</small>
+                                    @if (loadingTopics.Contains(category.CategoryID))
+                                    {
+                                        <small class="loading-indicator">Loading...</small>
+                                    }
                                 </div>
 
-                                @if (expandedCategories.Contains(category.CategoryID))
+                                @if (expandedCategories.Contains(category.CategoryID) && topicNames.ContainsKey(category.CategoryID))
                                 {
                                     <div class="nav-children">
-                                        @foreach (var topic in category.Topics.Where(t => t.ParentTopicId == null))
+                                        @foreach (var topic in topicNames[category.CategoryID])
                                         {
                                             @RenderTopic(topic, 0)
                                         }
@@ -55,64 +84,159 @@
 </div>
 
 @code {
-    private List<Systems> systems = new();
+    // Name-only data storage
+    private List<SystemNameOnly> systemNames = new();
+    private Dictionary<int, List<CategoryNameOnly>> categoryNames = new();
+    private Dictionary<int, List<TopicNameOnly>> topicNames = new();
+    private Dictionary<int, List<TopicNameOnly>> childTopicNames = new();
+    private Dictionary<int, List<PageNameOnly>> pageNames = new();
+    
+    // UI state
     private HashSet<int> expandedSystems = new();
     private HashSet<int> expandedCategories = new();
     private HashSet<int> expandedTopics = new();
+    
+    // Loading indicators
+    private HashSet<int> loadingCategories = new();
+    private HashSet<int> loadingTopics = new();
+    private HashSet<int> loadingPages = new();
 
     protected override async Task OnInitializedAsync()
     {
-        await LoadNavigation();
+        await LoadSystemNames();
     }
 
-    private async Task LoadNavigation()
+    // Load only system names - ultra-fast initial load
+    private async Task LoadSystemNames()
     {
         try
         {
-            systems = await TopicPageService.GetSystemData();
+            systemNames = await TopicPageService.GetSystemNames();
             StateHasChanged();
         }
         catch (Exception ex)
         {
-            await JSRuntime.InvokeVoidAsync("alert", $"Error loading navigation: {ex.Message}");
+            await JSRuntime.InvokeVoidAsync("alert", $"Error loading systems: {ex.Message}");
         }
     }
 
-    private void ToggleSystem(int systemId)
+    private async Task ToggleSystem(int systemId)
     {
         if (expandedSystems.Contains(systemId))
+        {
             expandedSystems.Remove(systemId);
+        }
         else
+        {
             expandedSystems.Add(systemId);
+            
+            // Load category names on-demand
+            if (!categoryNames.ContainsKey(systemId))
+            {
+                loadingCategories.Add(systemId);
+                StateHasChanged();
+                
+                try
+                {
+                    var categories = await TopicPageService.GetCategoryNames(systemId);
+                    categoryNames[systemId] = categories;
+                }
+                catch (Exception ex)
+                {
+                    await JSRuntime.InvokeVoidAsync("alert", $"Error loading categories: {ex.Message}");
+                }
+                finally
+                {
+                    loadingCategories.Remove(systemId);
+                    StateHasChanged();
+                }
+            }
+        }
     }
 
-    private void ToggleCategory(int categoryId)
+    private async Task ToggleCategory(int categoryId)
     {
         if (expandedCategories.Contains(categoryId))
+        {
             expandedCategories.Remove(categoryId);
+        }
         else
+        {
             expandedCategories.Add(categoryId);
+            
+            // Load topic names on-demand
+            if (!topicNames.ContainsKey(categoryId))
+            {
+                loadingTopics.Add(categoryId);
+                StateHasChanged();
+                
+                try
+                {
+                    var topics = await TopicPageService.GetRootTopicNames(categoryId);
+                    topicNames[categoryId] = topics;
+                }
+                catch (Exception ex)
+                {
+                    await JSRuntime.InvokeVoidAsync("alert", $"Error loading topics: {ex.Message}");
+                }
+                finally
+                {
+                    loadingTopics.Remove(categoryId);
+                    StateHasChanged();
+                }
+            }
+        }
     }
 
-    private void ToggleTopic(int topicId)
+    private async Task ToggleTopic(int topicId)
     {
         if (expandedTopics.Contains(topicId))
+        {
             expandedTopics.Remove(topicId);
+        }
         else
+        {
             expandedTopics.Add(topicId);
+            
+            @* Load child topics and pages on-demand *@
+            if (!childTopicNames.ContainsKey(topicId) && !pageNames.ContainsKey(topicId))
+            {
+                loadingPages.Add(topicId);
+                StateHasChanged();
+                
+                try
+                {
+                    var children = await TopicPageService.GetChildTopicNames(topicId);
+                    var pages = await TopicPageService.GetPageNames(topicId);
+                    
+                    childTopicNames[topicId] = children;
+                    pageNames[topicId] = pages;
+                }
+                catch (Exception ex)
+                {
+                    await JSRuntime.InvokeVoidAsync("alert", $"Error loading topic data: {ex.Message}");
+                }
+                finally
+                {
+                    loadingPages.Remove(topicId);
+                    StateHasChanged();
+                }
+            }
+        }
     }
 
-    private RenderFragment RenderTopic(Topic topic, int level) => __builder =>
+    private RenderFragment RenderTopic(TopicNameOnly topic, int level) => __builder =>
     {
-        var hasChildren = topic.ChildTopics?.Any() == true;
-        var hasPages = topic.Pages?.Any() == true;
+        @* for css class to implement nesting level *@
         var levelClass = $"topic-level-{level}";
+        @* to determine if topic can be expanded *@
+        var hasExpandableContent = topic.HasChildren || topic.HasPages;
 
         <div class="nav-item topic-item @levelClass">
             <div class="nav-header" @onclick="() => ToggleTopic(topic.TopicID)">
-                @if (hasChildren || hasPages)
+                @if (hasExpandableContent)
                 {
-                    <i class="@(expandedTopics.Contains(topic.TopicID) ? "fas fa-chevron-down" : "fas fa-chevron-right")"></i>
+                    <i class="@(expandedTopics.Contains(topic.TopicID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                 }
                 else
                 {
@@ -125,17 +249,21 @@
                     }
                     📄 @topic.TopicName
                 </span>
+                @if (loadingPages.Contains(topic.TopicID))
+                {
+                    <small class="loading-indicator">Loading...</small>
+                }
             </div>
 
             @if (expandedTopics.Contains(topic.TopicID))
             {
                 <div class="nav-children">
                     @* Render Pages *@
-                    @if (topic.Pages?.Any() == true)
+                    @if (pageNames.ContainsKey(topic.TopicID))
                     {
-                        @foreach (var pages in topic.Pages.Where(p => p.IsActive))
+                        @foreach (var pages in pageNames[topic.TopicID])
                         {
-                            <div class="nav-item page-item">
+                            <div class="nav-item page-item @(pages.IsActive ? "" : "inactive-page")">
                                 <div class="page-header">
                                     <span class="page-title">
                                         @for (int i = 0; i <= level; i++)
@@ -151,10 +279,10 @@
                                         <button class="btn-action edit" @onclick="() => EditPage(pages.PageID)" title="Edit Page">
                                             <i class="fas fa-edit"></i>
                                         </button>
-                                        <button class="btn-action hide" @onclick="() => HidePage(pages.PageID)" title="Hide Page">
+                                        <button class="btn-action hide" @onclick="() => HidePage(pages.PageID, topic.TopicID)" title="Hide Page">
                                             <i class="fas fa-eye-slash"></i>
                                         </button>
-                                        <button class="btn-action delete" @onclick="() => DeletePage(pages.PageID)" title="Delete Page">
+                                        <button class="btn-action delete" @onclick="() => DeletePage(pages.PageID, topic.TopicID)" title="Delete Page">
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </div>
@@ -167,9 +295,10 @@
                     }
 
                     @* Render Child Topics *@
-                    @if (topic.ChildTopics?.Any() == true)
+                    @* for each child topic it recursively calls render topic *@
+                    @if (childTopicNames.ContainsKey(topic.TopicID))
                     {
-                        @foreach (var childTopic in topic.ChildTopics)
+                        @foreach (var childTopic in childTopicNames[topic.TopicID])
                         {
                             @RenderTopic(childTopic, level + 1)
                         }
@@ -181,47 +310,49 @@
 
     private async Task ViewPage(int pageId)
     {
-        // Navigate to page view
         await JSRuntime.InvokeVoidAsync("alert", $"Viewing page {pageId}");
-        // Navigation.NavigateTo($"/page/view/{pageId}");
     }
 
     private async Task EditPage(int pageId)
     {
-        // Navigate to page edit
         await JSRuntime.InvokeVoidAsync("alert", $"Editing page {pageId}");
-        // Navigation.NavigateTo($"/page/edit/{pageId}");
     }
 
-    private async Task HidePage(int pageId)
+    private async Task HidePage(int pageId, int topicId)
     {
         var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to hide this page?");
         if (confirmed)
         {
-            var page = await DbContext.Pages.FindAsync(pageId);
-            if (page != null)
+            var success = await TopicPageService.HidePage(pageId);
+            if (!success)
             {
-                page.IsActive = false;
-                page.LastUpdatedAt = DateTime.Now;
-                await DbContext.SaveChangesAsync();
-                await LoadNavigation();
+                await JSRuntime.InvokeVoidAsync("alert", "Failed to hide the page.");
+            }
+            else
+            {
+                // Refresh the page names for this topic
+                pageNames[topicId] = await TopicPageService.GetPageNames(topicId);
+                StateHasChanged();
             }
         }
     }
 
-    private async Task DeletePage(int pageId)
+    private async Task DeletePage(int pageId, int topicId)
     {
         var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this page? This action cannot be undone.");
         if (confirmed)
         {
-            var page = await DbContext.Pages.FindAsync(pageId);
-            if (page != null)
+            var success = await TopicPageService.DeletePage(pageId);
+            if (!success)
             {
-                DbContext.Pages.Remove(page);
-                await DbContext.SaveChangesAsync();
-                await LoadNavigation();
+                await JSRuntime.InvokeVoidAsync("alert", "Failed to delete the page");
+            }
+            else
+            {
+                // Refresh the page names for this topic
+                pageNames[topicId] = await TopicPageService.GetPageNames(topicId);
+                StateHasChanged();
             }
         }
     }
 }
-

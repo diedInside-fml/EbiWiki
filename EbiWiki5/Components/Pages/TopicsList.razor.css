@@ -29,12 +29,20 @@
         background-color: #f8f9fa;
     }
 
-    .nav-header i {
+/*    .nav-header i {
         margin-right: 8px;
         width: 16px;
         color: #6c757d;
         transition: transform 0.2s ease;
     }
+*/
+
+.dropDIcon {
+    margin-right: 8px;
+    width: 16px;
+    color: #6c757d;
+    transition: transform 0.2s ease;
+}
 
 .nav-title {
     font-weight: 500;
@@ -183,4 +191,8 @@ color: #dc3545;
     padding: 40px;
     color: #6c757d;
     font-style: italic;
+}
+
+.inactive-page {
+    background-color: rgba(0,0,0,0.1);
 }
