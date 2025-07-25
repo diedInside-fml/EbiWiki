@@ -38,7 +38,9 @@ namespace EbiWiki5.Services
                 {
                     CategoryID = c.CategoryID,
                     CategoryName = c.CategoryName,
-                    Description = c.CaregoryDescription
+                    Description = c.CaregoryDescription.Length > 10
+                    ? c.CaregoryDescription.Substring(0, 10)
+                    : c.CaregoryDescription
                 })
                 .AsNoTracking()
                 .ToListAsync();

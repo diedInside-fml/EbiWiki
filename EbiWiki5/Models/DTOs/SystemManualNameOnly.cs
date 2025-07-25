@@ -1,4 +1,6 @@
-﻿namespace EbiWiki5.Models.DTOs
+﻿using System.ComponentModel.DataAnnotations;
+
+namespace EbiWiki5.Models.DTOs
 {
     public class SystemManualNameOnly
     {
@@ -13,6 +15,7 @@
         {
             public int CategoryID { get; set; }
             public string CategoryName { get; set; }
+            [MaxLength(10)]
             public string Description { get; set; }
         }
 

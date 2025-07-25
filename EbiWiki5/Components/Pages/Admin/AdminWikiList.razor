@@ -1,4 +1,5 @@
 ﻿@page "/AdminWikiList"
+@layout MainLayout
 @using EbiWiki5.Components.Layout
 @using EbiWiki5.Models.Entities
 @using EbiWiki5.Data
@@ -57,11 +58,26 @@
                                 <div class="nav-header" @onclick="() => ToggleCategory(category.CategoryID)">
                                     <i class="@(expandedCategories.Contains(category.CategoryID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                                     <span class="nav-title">🗂️ @category.CategoryName</span>
-                                    <small class="description">@category.Description</small>
+                                    @* <small class="description">@category.Description</small> *@
                                     @if (loadingTopics.Contains(category.CategoryID))
                                     {
                                         <small class="loading-indicator">Loading...</small>
                                     }
+                                    <div class="page-actions">
+                                        @* to not bubble up the click with the click event of parent div wont collapse or expand*@
+                                        <button class="btn-action view" title="View Page" @onclick:stopPropagation>
+                                            <i class="fas fa-eye"></i>
+                                        </button>
+                                        <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
+                                            <i class="fas fa-eye-slash"></i>
+                                        </button>
+                                        <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
                                 </div>
 
                                 @if (expandedCategories.Contains(category.CategoryID) && topicNames.ContainsKey(category.CategoryID))
@@ -252,6 +268,21 @@
                     }
                     📄 @topic.TopicName
                 </span>
+                <div class="page-actions">
+                    @* to not bubble up the click with the click event of parent div wont collapse or expand*@
+                    <button class="btn-action view" title="View Page" @onclick:stopPropagation>
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
+                        <i class="fas fa-eye-slash"></i>
+                    </button>
+                    <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
                 @if (loadingPages.Contains(topic.TopicID))
                 {
                     <small class="loading-indicator">Loading...</small>
