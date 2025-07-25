@@ -63,7 +63,7 @@
                 </tbody>
             </table>
 
-            <div class="d-flex justify-content-between">
+            <div style="margin-bottom: 20px" class="d-flex justify-content-between">
                 <button class="btn btn-secondary" @onclick="PreviousPage" disabled="@(_pageIndex == 1)">Previous</button>
                 <span>Page @_pageIndex of @_totalPages</span>
                 <button class="btn btn-secondary" @onclick="NextPage" disabled="@(_pageIndex == _totalPages)">Next</button>
