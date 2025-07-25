@@ -157,6 +157,9 @@ namespace EbiWiki5.Migrations
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<bool>("isActive")
+                        .HasColumnType("bit");
+
                     b.HasKey("SystemID");
 
                     b.ToTable("Systems");
@@ -188,6 +191,9 @@ namespace EbiWiki5.Migrations
 
                     b.Property<int>("UpdatedByUserId")
                         .HasColumnType("int");
+
+                    b.Property<bool>("isActive")
+                        .HasColumnType("bit");
 
                     b.HasKey("TopicID");
 

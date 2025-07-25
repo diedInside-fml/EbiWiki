@@ -1,248 +1,475 @@
-﻿@using Microsoft.AspNetCore.Components.Authorization
+﻿@page "/navmenu"
+@using EbiWiki5.Models.Entities
+@using EbiWiki5.Data
+@using EbiWiki5.Services
+@using Microsoft.EntityFrameworkCore
+@using static EbiWiki5.Models.DTOs.SystemManualNameOnly
+@inject ITopicPageService TopicPageService
+@inject NavigationManager Navigation
 
-<div class="sidebar">
-    <div class="sidebar-title">EBI POS Tutorial</div>
-
-    <!-- System Setup Section -->
-    <div class="sidebar-section">
-        <button class="sidebar-link @(systemSetupOpen ? "active" : "")" @onclick="() => ToggleDropdown(ref systemSetupOpen)">
-            <i class="fas fa-th-large"></i> System Setup
-            <span class="chevron">
-                <i class="fas @(systemSetupOpen ? "fa-chevron-down" : "fa-chevron-right")"></i>
-            </span>
-        </button>
-        <div class="sidebar-dropdown @(systemSetupOpen ? "open" : "")">
-            <NavLink class="sidebar-sublink" href="/branch" Match="NavLinkMatch.Prefix">
-                <i class="fas fa-code-branch"></i> Branch
-            </NavLink>
-            <NavLink class="sidebar-sublink" href="/company" Match="NavLinkMatch.Prefix">
-                <i class="fas fa-building"></i> Company
-            </NavLink>
-            <NavLink class="sidebar-sublink" href="/settings" Match="NavLinkMatch.Prefix">
-                <i class="fas fa-cog"></i> Settings
-            </NavLink>
+<div class="nav-menu">
+    <div class="nav-brand">
+        <h4>EbiWiki</h4>
+    </div>
+    
+    <div class="nav-section">
+        <div class="nav-item">
+            <a class="nav-link" href="/">
+                <i class="fas fa-home"></i>
+                <span>Home</span>
+            </a>
         </div>
+        
+        <div class="nav-item">
+            <a class="nav-link" href="/wiki-navigation">
+                <i class="fas fa-cog"></i>
+                <span>Wiki Management</span>
+            </a>
+        </div>
+    </div>
 
-        <AuthorizeView>
-            <Authorized>
-                <div class="nav-item">
-                    <NavLink class="sidebar-link" href="/AdminSubscriptionList" Match="NavLinkMatch.Prefix">
-                        <i class="fa-solid fa-envelope"></i> Newsletter Subscriber
-                    </NavLink>
+    <div class="nav-section">
+        <h5 class="nav-section-title">Documentation</h5>
+        
+        @if (systemNames != null && systemNames.Any())
+        {
+            @foreach (var system in systemNames)
+            {
+                <div class="nav-item system-item">
+                    <div class="nav-header" @onclick="() => ToggleSystem(system.SystemID)">
+                        <i class="@(expandedSystems.Contains(system.SystemID) ? "fas fa-chevron-down" : "fas fa-chevron-right") nav-chevron"></i>
+                        <i class="fas fa-folder nav-icon"></i>
+                        <span class="nav-title">@system.SystemName</span>
+                        @if (loadingCategories.Contains(system.SystemID))
+                        {
+                            <small class="loading-spinner">
+                                <i class="fas fa-spinner fa-spin"></i>
+                            </small>
+                        }
+                    </div>
+
+                    @if (expandedSystems.Contains(system.SystemID) && categoryNames.ContainsKey(system.SystemID))
+                    {
+                        <div class="nav-children">
+                            @foreach (var category in categoryNames[system.SystemID])
+                            {
+                                <div class="nav-item category-item">
+                                    <div class="nav-header" @onclick="() => ToggleCategory(category.CategoryID)">
+                                        <i class="@(expandedCategories.Contains(category.CategoryID) ? "fas fa-chevron-down" : "fas fa-chevron-right") nav-chevron"></i>
+                                        <i class="fas fa-folder-open nav-icon"></i>
+                                        <span class="nav-title">@category.CategoryName</span>
+                                        @if (loadingTopics.Contains(category.CategoryID))
+                                        {
+                                            <small class="loading-spinner">
+                                                <i class="fas fa-spinner fa-spin"></i>
+                                            </small>
+                                        }
+                                    </div>
+
+                                    @if (expandedCategories.Contains(category.CategoryID) && topicNames.ContainsKey(category.CategoryID))
+                                    {
+                                        <div class="nav-children">
+                                            @foreach (var topic in topicNames[category.CategoryID])
+                                            {
+                                                @RenderNavTopic(topic, 0)
+                                            }
+                                        </div>
+                                    }
+                                </div>
+                            }
+                        </div>
+                    }
                 </div>
-            </Authorized>
-            <NotAuthorized>
-                @* Content for non-authorized users *@
-            </NotAuthorized>
-        </AuthorizeView>
-
-        <NavLink class="sidebar-link" href="/accounting" Match="NavLinkMatch.Prefix">
-            <i class="fas fa-calculator"></i> Accounting Setup
-        </NavLink>
-
-        <NavLink class="sidebar-link" href="/employees" Match="NavLinkMatch.Prefix">
-            <i class="fas fa-user"></i> Employee Setup
-        </NavLink>
-
-        <NavLink class="sidebar-link" href="/marketing" Match="NavLinkMatch.Prefix">
-            <i class="fas fa-bullhorn"></i> Marketing
-        </NavLink>
-
-        <button class="sidebar-link @(customerOpen ? "active" : "")" @onclick="() => ToggleDropdown(ref customerOpen)">
-            <i class="fas fa-user-friends"></i> Customer
-            <span class="chevron">
-                <i class="fas @(customerOpen ? "fa-chevron-down" : "fa-chevron-right")"></i>
-            </span>
-        </button>
-        <div class="sidebar-dropdown @(customerOpen ? "open" : "")">
-            <NavLink class="sidebar-sublink" href="/customer/list" Match="NavLinkMatch.Prefix">
-                <i class="fas fa-list"></i> Customer List
-            </NavLink>
-            <NavLink class="sidebar-sublink" href="/customer/groups" Match="NavLinkMatch.Prefix">
-                <i class="fas fa-users"></i> Customer Groups
-            </NavLink>
-            <NavLink class="sidebar-sublink" href="/customer/reports" Match="NavLinkMatch.Prefix">
-                <i class="fas fa-chart-bar"></i> Customer Reports
-            </NavLink>
-        </div>
-    </div>
-
-    <!-- Modules Section -->
-    <div class="sidebar-section-title">Modules</div>
-    <div class="sidebar-section">
-        <button class="sidebar-link @(modulesOpen ? "active" : "")" @onclick="() => ToggleDropdown(ref modulesOpen)">
-            <i class="fas fa-th-large"></i> All Modules
-            <span class="chevron">
-                <i class="fas @(modulesOpen ? "fa-chevron-down" : "fa-chevron-right")"></i>
-            </span>
-        </button>
-        <div class="sidebar-dropdown @(modulesOpen ? "open" : "")">
-            <NavLink class="sidebar-sublink" href="/whatsapp" Match="NavLinkMatch.Prefix">
-                <i class="fas fa-comment-dots"></i> Whatsapp Blast
-            </NavLink>
-            <NavLink class="sidebar-sublink" href="/appointment" Match="NavLinkMatch.Prefix">
-                <i class="fas fa-calendar"></i> Appointment
-            </NavLink>
-        </div>
-    </div>
-
-    <!-- Extras Section -->
-    <div class="sidebar-section-title">Extras</div>
-    <div class="sidebar-section">
-        <NavLink class="sidebar-link" href="/staff" Match="NavLinkMatch.Prefix">
-            <i class="fas fa-users"></i> Employees
-        </NavLink>
-
-        <NavLink class="sidebar-link" href="/clients" Match="NavLinkMatch.Prefix">
-            <i class="fas fa-user-circle"></i> Clients
-        </NavLink>
-
-        <NavLink class="sidebar-link" href="/integration" Match="NavLinkMatch.Prefix">
-            <i class="fas fa-layer-group"></i> Integration
-        </NavLink>
+            }
+        }
+        else
+        {
+            <div class="nav-loading">
+                <i class="fas fa-spinner fa-spin"></i>
+                <span>Loading navigation...</span>
+            </div>
+        }
     </div>
 </div>
 
 <style>
-    .sidebar {
-        width: 280px;
-        background: linear-gradient(180deg, #2c3e50 0%, #34495e 100%);
-        color: black;
-        height: 100vh;
-        overflow-y: auto;
-        box-shadow: 2px 0 10px rgba(0,0,0,0.1);
-    }
+.nav-menu {
+    height: 100%;
+    background: #f8f9fa;
+    border-right: 1px solid #dee2e6;
+    overflow-y: auto;
+    font-size: 14px;
+}
 
-    .sidebar-title {
-        padding: 10px;
-        font-size: 1.4rem;
-        font-weight: bold;
-        text-align: center;
-        background: rgba(0,0,0,0.2);
-        border-bottom: 1px solid rgba(255,255,255,0.1);
-    }
+.nav-brand {
+    padding: 1rem;
+    border-bottom: 1px solid #dee2e6;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    text-align: center;
+}
 
-    .sidebar-section {
-        padding: 10px 0;
-    }
+.nav-brand h4 {
+    margin: 0;
+    font-weight: 600;
+}
 
-    .sidebar-section-title {
-        padding: 15px 20px 10px;
-        font-size: 0.9rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        color: black;
-        letter-spacing: 1px;
-        border-top: 1px solid rgba(255,255,255,0.1);
-        margin-top: 10px;
-    }
+.nav-section {
+    padding: 0.5rem 0;
+    border-bottom: 1px solid #eee;
+}
 
-    .sidebar-link {
-        display: flex;
-        align-items: center;
-        width: 100%;
-        padding: 12px 20px;
-        color: black;
-        text-decoration: none;
-        background: transparent;
-        border: none;
-        cursor: pointer;
-        font-size: 0.95rem;
-        transition: all 0.3s ease;
-        position: relative;
-    }
+.nav-section-title {
+    padding: 0.5rem 1rem;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: #6c757d;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
 
-        .sidebar-link:hover {
-            background: rgba(255,255,255,0.1);
-            padding-left: 25px;
-        }
+.nav-item {
+    margin: 2px 0;
+}
 
-        .sidebar-link.active {
-            background: rgba(52, 152, 219, 0.3);
-            border-left: 4px solid #3498db;
-        }
+.nav-link {
+    display: flex;
+    align-items: center;
+    padding: 0.75rem 1rem;
+    color: #495057;
+    text-decoration: none;
+    transition: all 0.2s ease;
+    cursor: pointer;
+}
 
-        .sidebar-link i {
-            margin-right: 12px;
-            width: 16px;
-            text-align: center;
-        }
+.nav-link:hover {
+    background-color: #e9ecef;
+    color: #007bff;
+    text-decoration: none;
+}
 
-    .chevron {
-        margin-left: auto;
-        transition: transform 0.3s ease;
-    }
+.nav-link.active {
+    background-color: #007bff;
+    color: white;
+}
 
-    .sidebar-dropdown {
-        max-height: 0;
-        overflow: hidden;
-        transition: max-height 0.3s ease;
-        background: rgba(0,0,0,0.2);
-    }
+.nav-header {
+    display: flex;
+    align-items: center;
+    padding: 0.5rem 1rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+    user-select: none;
+}
 
-        .sidebar-dropdown.open {
-            max-height: 300px;
-        }
+.nav-header:hover {
+    background-color: #e9ecef;
+}
 
-    .sidebar-sublink {
-        display: flex;
-        align-items: center;
-        padding: 10px 20px 10px 20px;
-        color: black;
-        text-decoration: none;
-        font-size: 0.9rem;
-        transition: all 0.3s ease;
-        border-left: 2px solid transparent;
-    }
+.nav-chevron {
+    width: 12px;
+    margin-right: 0.5rem;
+    font-size: 10px;
+    color: #6c757d;
+    transition: transform 0.2s ease;
+}
 
-        .sidebar-sublink:hover {
-            color: gray;
-            background: rgba(255,255,255,0.05);
-            padding-left: 30px;
-        }
+.nav-icon {
+    margin-right: 0.75rem;
+    font-size: 14px;
+    color: #6c757d;
+    width: 16px;
+    text-align: center;
+}
 
-        .sidebar-sublink.active {
-            color: #3498db;
-            background: rgba(52, 152, 219, 0.1);
-            border-left-color: #3498db;
-        }
+.nav-title {
+    flex: 1;
+    font-weight: 500;
+    color: #495057;
+}
 
-        .sidebar-sublink i {
-            margin-right: 10px;
-            width: 14px;
-            font-size: 0.8rem;
-        }
+.nav-children {
+    margin-left: 1rem;
+    border-left: 1px solid #dee2e6;
+}
 
-    .nav-item {
-        margin: 0;
-    }
+.category-item .nav-header {
+    padding-left: 0.5rem;
+}
 
-    /* Custom Scrollbar */
-    .sidebar::-webkit-scrollbar {
-        width: 6px;
-    }
+.topic-item .nav-header {
+    padding: 0.4rem 0.5rem;
+    font-size: 13px;
+}
 
-    .sidebar::-webkit-scrollbar-track {
-        background: rgba(0,0,0,0.1);
-    }
+.topic-item .nav-title {
+    font-weight: 400;
+}
 
-    .sidebar::-webkit-scrollbar-thumb {
-        background: rgba(255,255,255,0.3);
-        border-radius: 3px;
-    }
+.page-item {
+    margin-left: 0.5rem;
+}
 
-        .sidebar::-webkit-scrollbar-thumb:hover {
-            background: rgba(255,255,255,0.5);
-        }
+.page-header {
+    display: flex;
+    align-items: center;
+    padding: 0.3rem 0.5rem;
+    cursor: pointer;
+    transition: background-color 0.2s ease;
+}
+
+.page-header:hover {
+    background-color: #f8f9fa;
+}
+
+.page-title {
+    font-size: 12px;
+    color: #6c757d;
+    font-weight: 400;
+}
+
+.page-title:hover {
+    color: #007bff;
+}
+
+.loading-spinner {
+    margin-left: auto;
+    color: #6c757d;
+}
+
+.nav-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    color: #6c757d;
+}
+
+.nav-loading i {
+    margin-right: 0.5rem;
+}
+
+.indent {
+    color: #dee2e6;
+    margin-right: 0.25rem;
+}
+
+
 </style>
 
 @code {
-    private bool systemSetupOpen = false;
-    private bool customerOpen = false;
-    private bool modulesOpen = false;
+    // Name-only data storage
+    private List<SystemNameOnly> systemNames = new();
+    private Dictionary<int, List<CategoryNameOnly>> categoryNames = new();
+    private Dictionary<int, List<TopicNameOnly>> topicNames = new();
+    private Dictionary<int, List<TopicNameOnly>> childTopicNames = new();
+    private Dictionary<int, List<PageNameOnly>> pageNames = new();
+    
+    // UI state
+    private HashSet<int> expandedSystems = new();
+    private HashSet<int> expandedCategories = new();
+    private HashSet<int> expandedTopics = new();
+    
+    // Loading indicators
+    private HashSet<int> loadingCategories = new();
+    private HashSet<int> loadingTopics = new();
+    private HashSet<int> loadingPages = new();
 
-    private void ToggleDropdown(ref bool dropdownState)
+    protected override async Task OnInitializedAsync()
     {
-        dropdownState = !dropdownState;
+        await LoadSystemNames();
+    }
+
+    // Load only system names - ultra-fast initial load
+    private async Task LoadSystemNames()
+    {
+        try
+        {
+            systemNames = await TopicPageService.GetSystemNames();
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            // Handle error silently in nav menu
+            Console.WriteLine($"Error loading systems: {ex.Message}");
+        }
+    }
+
+    private async Task ToggleSystem(int systemId)
+    {
+        if (expandedSystems.Contains(systemId))
+        {
+            expandedSystems.Remove(systemId);
+        }
+        else
+        {
+            expandedSystems.Add(systemId);
+            
+            // Load category names on-demand
+            if (!categoryNames.ContainsKey(systemId))
+            {
+                loadingCategories.Add(systemId);
+                StateHasChanged();
+                
+                try
+                {
+                    var categories = await TopicPageService.GetCategoryNames(systemId);
+                    categoryNames[systemId] = categories;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error loading categories: {ex.Message}");
+                }
+                finally
+                {
+                    loadingCategories.Remove(systemId);
+                    StateHasChanged();
+                }
+            }
+        }
+    }
+
+    private async Task ToggleCategory(int categoryId)
+    {
+        if (expandedCategories.Contains(categoryId))
+        {
+            expandedCategories.Remove(categoryId);
+        }
+        else
+        {
+            expandedCategories.Add(categoryId);
+            
+            // Load topic names on-demand
+            if (!topicNames.ContainsKey(categoryId))
+            {
+                loadingTopics.Add(categoryId);
+                StateHasChanged();
+                
+                try
+                {
+                    var topics = await TopicPageService.GetRootTopicNames(categoryId);
+                    topicNames[categoryId] = topics;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error loading topics: {ex.Message}");
+                }
+                finally
+                {
+                    loadingTopics.Remove(categoryId);
+                    StateHasChanged();
+                }
+            }
+        }
+    }
+
+    private async Task ToggleTopic(int topicId)
+    {
+        if (expandedTopics.Contains(topicId))
+        {
+            expandedTopics.Remove(topicId);
+        }
+        else
+        {
+            expandedTopics.Add(topicId);
+            
+            // Load child topics and pages on-demand
+            if (!childTopicNames.ContainsKey(topicId) && !pageNames.ContainsKey(topicId))
+            {
+                loadingPages.Add(topicId);
+                StateHasChanged();
+                
+                try
+                {
+                    var children = await TopicPageService.GetChildTopicNames(topicId);
+                    var pages = await TopicPageService.GetPageNames(topicId);
+                    
+                    childTopicNames[topicId] = children;
+                    pageNames[topicId] = pages;
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error loading topic data: {ex.Message}");
+                }
+                finally
+                {
+                    loadingPages.Remove(topicId);
+                    StateHasChanged();
+                }
+            }
+        }
+    }
+
+    private RenderFragment RenderNavTopic(TopicNameOnly topic, int level) => __builder =>
+    {
+        var levelClass = $"topic-level-{level}";
+        var hasExpandableContent = topic.HasChildren || topic.HasPages;
+
+        <div class="nav-item topic-item @levelClass">
+            <div class="nav-header" @onclick="() => ToggleTopic(topic.TopicID)">
+                @if (hasExpandableContent)
+                {
+                    <i class="@(expandedTopics.Contains(topic.TopicID) ? "fas fa-chevron-down" : "fas fa-chevron-right") nav-chevron"></i>
+                }
+                else
+                {
+                    <i class="fas fa-circle nav-chevron" style="font-size: 6px; opacity: 0.3;"></i>
+                }
+                <i class="fas fa-file-alt nav-icon"></i>
+                <span class="nav-title">
+                    @for (int i = 0; i < level; i++)
+                    {
+                        <span class="indent">└─</span>
+                    }
+                    @topic.TopicName
+                </span>
+                @if (loadingPages.Contains(topic.TopicID))
+                {
+                    <small class="loading-spinner">
+                        <i class="fas fa-spinner fa-spin"></i>
+                    </small>
+                }
+            </div>
+
+            @if (expandedTopics.Contains(topic.TopicID))
+            {
+                <div class="nav-children">
+                    @* Render Pages *@
+                    @if (pageNames.ContainsKey(topic.TopicID))
+                    {
+                        @foreach (var pages in pageNames[topic.TopicID])
+                        {
+                            <div class="nav-item page-item @(!pages.IsActive ? "inactive-page" : "")">
+                                <div class="page-header" @onclick="() => NavigateToPage(pages.PageID)">
+                                    <i class="fas fa-file nav-icon"></i>
+                                    <span class="page-title">
+                                        @for (int i = 0; i <= level; i++)
+                                        {
+                                            <span class="indent">└─</span>
+                                        }
+                                        @pages.Title
+                                    </span>
+                                </div>
+                            </div>
+                        }
+                    }
+
+                    @* Render Child Topics *@
+                    @if (childTopicNames.ContainsKey(topic.TopicID))
+                    {
+                        @foreach (var childTopic in childTopicNames[topic.TopicID])
+                        {
+                            @RenderNavTopic(childTopic, level + 1)
+                        }
+                    }
+                </div>
+            }
+        </div>
+    };
+
+    private void NavigateToPage(int pageId)
+    {
+        Navigation.NavigateTo($"/page/{pageId}");
     }
 }

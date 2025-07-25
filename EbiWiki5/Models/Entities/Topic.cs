@@ -17,5 +17,6 @@ namespace EbiWiki5.Models.Entities
         public int LastUpdatedByUserID { get; set; }
         public UserAccount UpdatedByUser { get; set; }
         public List<Pages> Pages { get; set; } = new();
+        public bool isActive { get; set; }
     }
 }
