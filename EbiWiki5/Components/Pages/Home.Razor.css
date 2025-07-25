@@ -136,22 +136,25 @@ h1:focus {
     transition: transform 0.2s;
 }
 
+/* container just centres the image – optional */
 .app-icon {
-    width: 200px;
-    height: 200px;
-    margin-bottom: 1rem;
-    display: flex;
-    align-items: center;
+    display: inline-flex;
     justify-content: center;
+    align-items: center;
+    padding: 0; /* no extra space */
 }
 
+/* image itself */
 .app-img {
-    width: 200px;
+    width: 200px; /* keep your sizing rules */
     height: 200px;
-    object-fit: contain;
-    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
-    border-radius: 4px;
-    display: block;
+    object-fit: contain; /* scale the artwork nicely */
+    display: block; /* removes bottom‑inline gap */
+    filter: drop-shadow(0 8px 10px rgba(0,0,0,.45));
+    /*       ↑  ↑   ↑
+          X‑offset Y  blur  colour */
+    /* optional rounded corners—drop‑shadow will follow them */
+    border-radius: 8px;
 }
 
 .app-title {
