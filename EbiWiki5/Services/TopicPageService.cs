@@ -7,17 +7,18 @@ namespace EbiWiki5.Services
 {
     public class TopicPageService : ITopicPageService
     {
-        readonly AppDbContext _context;
+        private readonly IDbContextFactory<AppDbContext> _contextFactory;
 
-        public TopicPageService(AppDbContext context)
+        public TopicPageService(IDbContextFactory<AppDbContext> contextFactory)
         {
-            _context = context;
+            _contextFactory = contextFactory;
         }
 
         // Load only system names - minimal query
         public async Task<List<SystemNameOnly>> GetSystemNames()
         {
-            return await _context.Systems
+            using var context = _contextFactory.CreateDbContext();
+            return await context.Systems
                 .Select(s => new SystemNameOnly
                 {
                     SystemID = s.SystemID,
@@ -30,7 +31,8 @@ namespace EbiWiki5.Services
         // Load only category names for a system
         public async Task<List<CategoryNameOnly>> GetCategoryNames(int systemId)
         {
-            return await _context.Set<Category>()
+            using var context = _contextFactory.CreateDbContext();
+            return await context.Set<Category>()
                 .Where(c => c.UnderSystemID == systemId)
                 .Select(c => new CategoryNameOnly
                 {
@@ -45,7 +47,8 @@ namespace EbiWiki5.Services
         // Load only root topic names for a category
         public async Task<List<TopicNameOnly>> GetRootTopicNames(int categoryId)
         {
-            return await _context.Set<Topic>()
+            using var context = _contextFactory.CreateDbContext();
+            return await context.Set<Topic>()
                 .Where(t => t.CategoryID == categoryId && t.ParentTopicId == null)
                 .Select(t => new TopicNameOnly
                 {
@@ -61,7 +64,8 @@ namespace EbiWiki5.Services
         // Load only child topic names for a parent topic
         public async Task<List<TopicNameOnly>> GetChildTopicNames(int parentTopicId)
         {
-            return await _context.Set<Topic>()
+            using var context = _contextFactory.CreateDbContext();
+            return await context.Set<Topic>()
                 .Where(t => t.ParentTopicId == parentTopicId)
                 .Select(t => new TopicNameOnly
                 {
@@ -77,7 +81,8 @@ namespace EbiWiki5.Services
         // Load only page names for a topic
         public async Task<List<PageNameOnly>> GetPageNames(int topicId)
         {
-            return await _context.Set<Pages>()
+            using var context = _contextFactory.CreateDbContext();
+            return await context.Set<Pages>()
                 .Where(p => p.TopicID == topicId)
                 .Select(p => new PageNameOnly
                 {
@@ -94,12 +99,13 @@ namespace EbiWiki5.Services
         // Existing methods for actions
         public async Task<bool> HidePage(int pageId)
         {
-            var page = await _context.Pages.FindAsync(pageId);
+            using var context = _contextFactory.CreateDbContext();
+            var page = await context.Pages.FindAsync(pageId);
             if (page != null)
             {
                 page.IsActive = !page.IsActive;
                 page.LastUpdatedAt = DateTime.UtcNow;
-                await _context.SaveChangesAsync();
+                await context.SaveChangesAsync();
                 return true;
             }
             return false;
@@ -107,11 +113,12 @@ namespace EbiWiki5.Services
 
         public async Task<bool> DeletePage(int pageId)
         {
-            var page = await _context.Pages.FindAsync(pageId);
+            using var context = _contextFactory.CreateDbContext();
+            var page = await context.Pages.FindAsync(pageId);
             if (page != null)
             {
-                _context.Pages.Remove(page);
-                await _context.SaveChangesAsync();
+                context.Pages.Remove(page);
+                await context.SaveChangesAsync();
                 return true;
             }
             return false;

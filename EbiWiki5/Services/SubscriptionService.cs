@@ -6,16 +6,17 @@ namespace EbiWiki5.Services
 {
     public class SubscriptionService : ISubscriptionService
     {
-        public readonly AppDbContext _context;
+        private readonly IDbContextFactory<AppDbContext> _contextFactory;
 
-        public SubscriptionService (AppDbContext context)
+        public SubscriptionService(IDbContextFactory<AppDbContext> contextFactory)
         {
-            _context = context;
+            _contextFactory = contextFactory;
         }
 
         public async Task<bool> AddSubscription(string email)
         {
-            var user = await _context.Subscriptions.AnyAsync(u => u.Email == email);
+            using var context = _contextFactory.CreateDbContext();
+            var user = await context.Subscriptions.AnyAsync(u => u.Email == email);
 
             if (user)
             {
@@ -29,14 +30,15 @@ namespace EbiWiki5.Services
                 IsActive = true
             };
 
-            _context.Subscriptions.Add(subscription);  
-            await _context.SaveChangesAsync();
+            context.Subscriptions.Add(subscription);  
+            await context.SaveChangesAsync();
             return true;
         }
 
         public async Task<List<Subscription>> GetSubscriptions(int pageIndex, int pageSize, string searchTerm)
         {
-            var query = _context.Subscriptions.AsQueryable();
+            using var context = _contextFactory.CreateDbContext();
+            var query = context.Subscriptions.AsQueryable();
 
             if (!string.IsNullOrWhiteSpace(searchTerm))
             {
@@ -52,16 +54,18 @@ namespace EbiWiki5.Services
 
         public async Task<int> GetTotalSubscriptions(string searchTerm)
         {
-            return await _context.Subscriptions.Where(s => s.Email.Contains(searchTerm)).CountAsync();
+            using var context = _contextFactory.CreateDbContext();
+            return await context.Subscriptions.Where(s => s.Email.Contains(searchTerm)).CountAsync();
         }
 
         public async Task<bool> SwitchSubscriptionState(int id)
         {
-            var subscription = await _context.Subscriptions.FindAsync(id);
+            using var context = _contextFactory.CreateDbContext();
+            var subscription = await context.Subscriptions.FindAsync(id);
             if (subscription != null)
             {
                 subscription.IsActive = !subscription.IsActive;
-                await _context.SaveChangesAsync();
+                await context.SaveChangesAsync();
                 return true;
             }
             return false;

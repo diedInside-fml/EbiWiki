@@ -6,15 +6,16 @@ namespace EbiWiki5.Services
 {
     public class UserService : IUserService
     {
-        private readonly AppDbContext _context;
+        private readonly IDbContextFactory<AppDbContext> _contextFactory;
 
-        public UserService (AppDbContext context)
+        public UserService(IDbContextFactory<AppDbContext> contextFactory)
         {
-            _context = context;
+            _contextFactory = contextFactory;
         }
         public async Task<UserAccount?> ValidateUserAccount(string email, string password)
         {
-            var user = await _context.UserAccounts.FirstOrDefaultAsync(u => u.Email == email);
+            using var context = _contextFactory.CreateDbContext();
+            var user = await context.UserAccounts.FirstOrDefaultAsync(u => u.Email == email);
 
             if (user == null)
                 return null;
