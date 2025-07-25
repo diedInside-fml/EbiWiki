@@ -1,6 +1,4 @@
-﻿using static EbiWiki5.Models.DTOs.SystemTopicName;
-
-namespace EbiWiki5.Services
+﻿namespace EbiWiki5.Services
 {
     public interface ITopicPageService
     {
