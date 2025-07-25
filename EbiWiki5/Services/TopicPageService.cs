@@ -1,6 +1,7 @@
 ﻿using EbiWiki5.Data;
 using EbiWiki5.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using static EbiWiki5.Models.DTOs.SystemManualNameOnly;
 
 namespace EbiWiki5.Services
 {
@@ -115,36 +116,5 @@ namespace EbiWiki5.Services
             }
             return false;
         }
-    }
-
-    // Lightweight DTOs for name-only queries
-    public class SystemNameOnly
-    {
-        public int SystemID { get; set; }
-        public string SystemName { get; set; }
-    }
-
-    public class CategoryNameOnly
-    {
-        public int CategoryID { get; set; }
-        public string CategoryName { get; set; }
-        public string Description { get; set; }
-    }
-
-    public class TopicNameOnly
-    {
-        public int TopicID { get; set; }
-        public string TopicName { get; set; }
-        public bool HasChildren { get; set; }
-        public bool HasPages { get; set; }
-    }
-
-    public class PageNameOnly
-    {
-        public int PageID { get; set; }
-        public string Title { get; set; }
-        public string Version { get; set; }
-        public bool IsActive { get; set; }
-        public DateTime LastUpdatedAt { get; set; }
     }
 }

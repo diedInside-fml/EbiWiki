@@ -1,4 +1,6 @@
-﻿namespace EbiWiki5.Services
+﻿using static EbiWiki5.Models.DTOs.SystemManualNameOnly;
+
+namespace EbiWiki5.Services
 {
     public interface ITopicPageService
     {
