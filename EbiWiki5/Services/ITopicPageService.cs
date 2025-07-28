@@ -5,11 +5,11 @@ namespace EbiWiki5.Services
     public interface ITopicPageService
     {
         Task<List<SystemNameOnly>> GetSystemNames();
-        Task<List<CategoryNameOnly>> GetCategoryNames(int systemId);
-        Task<List<TopicNameOnly>> GetRootTopicNames(int categoryId);
-        Task<List<TopicNameOnly>> GetChildTopicNames(int parentTopicId);
-        Task<List<PageNameOnly>> GetPageNames(int topicId);
-        Task<bool> HidePage(int pageId);
-        Task<bool> DeletePage(int pageId);
+        Task<List<CategoryNameOnly>> GetCategoryNames(string systemId);
+        Task<List<TopicNameOnly>> GetRootTopicNames(string categoryId);
+        Task<List<TopicNameOnly>> GetChildTopicNames(string parentTopicId);
+        Task<List<PageNameOnly>> GetPageNames(string topicId);
+        Task<bool> HidePage(string pageId);
+        Task<bool> DeletePage(string pageId);
     }
 }

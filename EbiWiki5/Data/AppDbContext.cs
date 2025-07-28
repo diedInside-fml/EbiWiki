@@ -15,17 +15,17 @@ namespace EbiWiki5.Data
         {
             base.OnModelCreating(modelBuilder);
 
-            modelBuilder.Entity<UserAccount>().HasData(
-                //need to hash the password in the future using bcyrpt
-                new UserAccount { Id = 1, Email = "test@Example.com", Password = "Admin123" }
-             );
+            //modelBuilder.Entity<Users>().HasData(
+            //    //need to hash the password in the future using bcyrpt
+            //    new Users { Id = 1, Email = "test@Example.com", Password = "Admin123" }
+            // );
         }
 
-        public DbSet<UserAccount> UserAccounts { get; set; }
-        public DbSet<Subscription> Subscriptions { get; set; }
-        public DbSet<Pages> Pages { get; set; }
-        public DbSet<Topic> Topics { get; set; }
-        public DbSet<Category> Categories { get; set; }
-        public DbSet<Systems> Systems { get; set; }
+        public DbSet<Users> tbl_Users { get; set; }
+        public DbSet<Subscription> tbl_Subscription { get; set; }
+        public DbSet<Pages> tbl_Pages { get; set; }
+        public DbSet<Topic> tbl_Topic { get; set; }
+        public DbSet<Category> tbl_Category { get; set; }
+        public DbSet<SystemType> tbl_SystemType { get; set; }
     }
 }

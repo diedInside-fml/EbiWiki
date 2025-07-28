@@ -7,13 +7,13 @@ namespace EbiWiki5.Models.DTOs
         // Lightweight DTOs for name-only queries
         public class SystemNameOnly
         {
-            public int SystemID { get; set; }
+            public string SystemID { get; set; }
             public string SystemName { get; set; }
         }
 
         public class CategoryNameOnly
         {
-            public int CategoryID { get; set; }
+            public string CategoryID { get; set; }
             public string CategoryName { get; set; }
             [MaxLength(10)]
             public string Description { get; set; }
@@ -21,7 +21,7 @@ namespace EbiWiki5.Models.DTOs
 
         public class TopicNameOnly
         {
-            public int TopicID { get; set; }
+            public string TopicID { get; set; }
             public string TopicName { get; set; }
             public bool HasChildren { get; set; }
             public bool HasPages { get; set; }
@@ -29,7 +29,7 @@ namespace EbiWiki5.Models.DTOs
 
         public class PageNameOnly
         {
-            public int PageID { get; set; }
+            public string PageID { get; set; }
             public string Title { get; set; }
             public string Version { get; set; }
             public bool IsActive { get; set; }

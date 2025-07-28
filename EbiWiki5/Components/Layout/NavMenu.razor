@@ -268,20 +268,20 @@
 @code {
     // Name-only data storage
     private List<SystemNameOnly> systemNames = new();
-    private Dictionary<int, List<CategoryNameOnly>> categoryNames = new();
-    private Dictionary<int, List<TopicNameOnly>> topicNames = new();
-    private Dictionary<int, List<TopicNameOnly>> childTopicNames = new();
-    private Dictionary<int, List<PageNameOnly>> pageNames = new();
+    private Dictionary<string, List<CategoryNameOnly>> categoryNames = new();
+    private Dictionary<string, List<TopicNameOnly>> topicNames = new();
+    private Dictionary<string, List<TopicNameOnly>> childTopicNames = new();
+    private Dictionary<string, List<PageNameOnly>> pageNames = new();
     
     // UI state
-    private HashSet<int> expandedSystems = new();
-    private HashSet<int> expandedCategories = new();
-    private HashSet<int> expandedTopics = new();
+    private HashSet<string> expandedSystems = new();
+    private HashSet<string> expandedCategories = new();
+    private HashSet<string> expandedTopics = new();
     
     // Loading indicators
-    private HashSet<int> loadingCategories = new();
-    private HashSet<int> loadingTopics = new();
-    private HashSet<int> loadingPages = new();
+    private HashSet<string> loadingCategories = new();
+    private HashSet<string> loadingTopics = new();
+    private HashSet<string> loadingPages = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -303,7 +303,7 @@
         }
     }
 
-    private async Task ToggleSystem(int systemId)
+    private async Task ToggleSystem(string systemId)
     {
         if (expandedSystems.Contains(systemId))
         {
@@ -337,7 +337,7 @@
         }
     }
 
-    private async Task ToggleCategory(int categoryId)
+    private async Task ToggleCategory(string categoryId)
     {
         if (expandedCategories.Contains(categoryId))
         {
@@ -371,7 +371,7 @@
         }
     }
 
-    private async Task ToggleTopic(int topicId)
+    private async Task ToggleTopic(string topicId)
     {
         if (expandedTopics.Contains(topicId))
         {
@@ -475,7 +475,7 @@
         </div>
     };
 
-    private void NavigateToPage(int pageId)
+    private void NavigateToPage(string pageId)
     {
         Navigation.NavigateTo($"/page/{pageId}");
     }

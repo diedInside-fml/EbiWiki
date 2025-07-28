@@ -5,10 +5,9 @@ namespace EbiWiki5.Models.Entities
     public class Subscription
     {
         [Key]
-        [Required]
-        public int SubscriptionID { get; set; }
-        public string Email { get; set; }
-        public DateTime SubscribeAt { get; set; }
+        public string subscriptionID { get; set; }
+        public string email { get; set; }
+        public DateTime subscribeAt { get; set; }
         public bool IsActive { get; set; }
 
     }

@@ -4,6 +4,6 @@ namespace EbiWiki5.Services
 {
     public interface IUserService
     {
-        Task<UserAccount?> ValidateUserAccount(string email, string password);
+        Task<Users?> ValidateUserAccount(string email, string password);
     }
 }

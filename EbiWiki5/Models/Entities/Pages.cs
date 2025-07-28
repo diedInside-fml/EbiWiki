@@ -5,18 +5,18 @@ namespace EbiWiki5.Models.Entities
     public class Pages
     {
         [Key]
-        public int PageID { get; set; }
-        public string Title { get; set; }
-        public string Content { get; set; }
-        public string Version { get; set; }
-        public DateTime CreatedAt { get; set; }
-        public DateTime LastUpdatedAt { get; set; }
-        public int CreatedByUserID { get; set; }
-        public UserAccount CreatedByUser { get; set; }
-        public int LastUpdatedByUserID { get; set; }
-        public UserAccount UpdatedBy { get; set; }
+        public string pageID { get; set; }
+        public string content { get; set; }
+        public string version { get; set; }
+        public DateTime createdAt { get; set; }
+        public DateTime lastUpdatedAt { get; set; }
+        public string createdBy { get; set; }
+        public Users createdByUser { get; set; }
+        public string lastUpdatedBy { get; set; }
+        public Users lastUpdatedByUser { get; set; }
         public bool IsActive { get; set; }
-        public int TopicID { get; set; }
+        public bool IsHidden { get; set; }
+        public string topicID { get; set; }
         public Topic Topic { get; set; }
 
     }

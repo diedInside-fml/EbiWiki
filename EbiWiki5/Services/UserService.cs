@@ -12,15 +12,15 @@ namespace EbiWiki5.Services
         {
             _contextFactory = contextFactory;
         }
-        public async Task<UserAccount?> ValidateUserAccount(string email, string password)
+        public async Task<Users?> ValidateUserAccount(string email, string password)
         {
             using var context = _contextFactory.CreateDbContext();
-            var user = await context.UserAccounts.FirstOrDefaultAsync(u => u.Email == email);
+            var user = await context.tbl_Users.FirstOrDefaultAsync(u => u.email == email);
 
             if (user == null)
                 return null;
 
-            if (user.Password == password) 
+            if (user.password_hash == password) 
                 return user;
 
             return null;

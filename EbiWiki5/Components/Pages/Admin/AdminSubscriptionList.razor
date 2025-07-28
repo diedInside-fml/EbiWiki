@@ -45,17 +45,17 @@
                     @foreach (var s in subscriptions)
                     {
                         <tr>
-                            <td>@s.Email</td>
-                            <td>@s.SubscribeAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@s.email</td>
+                            <td>@s.subscribeAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
                             <td>@(s.IsActive ? "Active" : "Inactive")</td>
                             <td>
                                 @if (s.IsActive)
                                 {
-                                    <button class="btn btn-sm btn-danger" @onclick="() => ToggleSubscriptionState(s.SubscriptionID)">Inactivate</button>
+                                    <button class="btn btn-sm btn-danger" @onclick="() => ToggleSubscriptionState(s.subscriptionID)">Inactivate</button>
                                 }
                                 else
                                 {
-                                    <button class="btn btn-sm btn-success" @onclick="() => ToggleSubscriptionState(s.SubscriptionID)">Activate</button>
+                                    <button class="btn btn-sm btn-success" @onclick="() => ToggleSubscriptionState(s.subscriptionID)">Activate</button>
                                 }
                             </td>
                         </tr>
@@ -102,7 +102,7 @@
         subscriptions = await SubscriptionService.GetSubscriptions(_pageIndex, _pageSize, searchTerm);
     }
 
-    private async Task ToggleSubscriptionState(int id)
+    private async Task ToggleSubscriptionState(string id)
     {
         await SubscriptionService.SwitchSubscriptionState(id);
         await LoadSubscriptionsAsync();

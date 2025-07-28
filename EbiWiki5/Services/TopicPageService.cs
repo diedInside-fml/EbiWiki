@@ -18,108 +18,107 @@ namespace EbiWiki5.Services
         public async Task<List<SystemNameOnly>> GetSystemNames()
         {
             using var context = _contextFactory.CreateDbContext();
-            return await context.Systems
+            return await context.tbl_SystemType
                 .Select(s => new SystemNameOnly
                 {
-                    SystemID = s.SystemID,
-                    SystemName = s.SystemName
+                    SystemID = s.systemTypeID,
+                    SystemName = s.systemName
                 })
                 .AsNoTracking()
                 .ToListAsync();
         }
 
         // Load only category names for a system
-        public async Task<List<CategoryNameOnly>> GetCategoryNames(int systemId)
+        public async Task<List<CategoryNameOnly>> GetCategoryNames(string systemId)
         {
             using var context = _contextFactory.CreateDbContext();
             return await context.Set<Category>()
-                .Where(c => c.UnderSystemID == systemId)
+                .Where(c => c.systemTypeID == systemId)
                 .Select(c => new CategoryNameOnly
                 {
-                    CategoryID = c.CategoryID,
-                    CategoryName = c.CategoryName,
-                    Description = c.CaregoryDescription.Length > 10
-                    ? c.CaregoryDescription.Substring(0, 10)
-                    : c.CaregoryDescription
+                    CategoryID = c.categoryID,
+                    CategoryName = c.categoryName,
+                    Description = c.categoryDescription.Length > 10
+                    ? c.categoryDescription.Substring(0, 10)
+                    : c.categoryDescription
                 })
                 .AsNoTracking()
                 .ToListAsync();
         }
 
         // Load only root topic names for a category
-        public async Task<List<TopicNameOnly>> GetRootTopicNames(int categoryId)
+        public async Task<List<TopicNameOnly>> GetRootTopicNames(string categoryId)
         {
             using var context = _contextFactory.CreateDbContext();
             return await context.Set<Topic>()
-                .Where(t => t.CategoryID == categoryId && t.ParentTopicId == null)
+                .Where(t => t.categoryID == categoryId && t.parentTopicId == null)
                 .Select(t => new TopicNameOnly
                 {
-                    TopicID = t.TopicID,
-                    TopicName = t.TopicName,
-                    HasChildren = t.ChildTopics.Any(),
-                    HasPages = t.Pages.Any()
+                    TopicID = t.topicID,
+                    TopicName = t.topicName,
+                    HasChildren = t.childTopics.Any(),
+                    HasPages = t.pages.Any()
                 })
                 .AsNoTracking()
                 .ToListAsync();
         }
 
         // Load only child topic names for a parent topic
-        public async Task<List<TopicNameOnly>> GetChildTopicNames(int parentTopicId)
+        public async Task<List<TopicNameOnly>> GetChildTopicNames(string parentTopicId)
         {
             using var context = _contextFactory.CreateDbContext();
             return await context.Set<Topic>()
-                .Where(t => t.ParentTopicId == parentTopicId)
+                .Where(t => t.parentTopicId == parentTopicId)
                 .Select(t => new TopicNameOnly
                 {
-                    TopicID = t.TopicID,
-                    TopicName = t.TopicName,
-                    HasChildren = t.ChildTopics.Any(),
-                    HasPages = t.Pages.Any()
+                    TopicID = t.topicID,
+                    TopicName = t.topicName,
+                    HasChildren = t.childTopics.Any(),
+                    HasPages = t.pages.Any()
                 })
                 .AsNoTracking()
                 .ToListAsync();
         }
 
         // Load only page names for a topic
-        public async Task<List<PageNameOnly>> GetPageNames(int topicId)
+        public async Task<List<PageNameOnly>> GetPageNames(string topicId)
         {
             using var context = _contextFactory.CreateDbContext();
             return await context.Set<Pages>()
-                .Where(p => p.TopicID == topicId)
+                .Where(p => p.topicID == topicId)
                 .Select(p => new PageNameOnly
                 {
-                    PageID = p.PageID,
-                    Title = p.Title,
-                    Version = p.Version,
+                    PageID = p.pageID,
+                    Version = p.version,
                     IsActive = p.IsActive,
-                    LastUpdatedAt = p.LastUpdatedAt
+                    LastUpdatedAt = p.lastUpdatedAt
                 })
                 .AsNoTracking()
                 .ToListAsync();
         }
 
         // Existing methods for actions
-        public async Task<bool> HidePage(int pageId)
+        public async Task<bool> HidePage(string pageId)
         {
             using var context = _contextFactory.CreateDbContext();
-            var page = await context.Pages.FindAsync(pageId);
+            var page = await context.tbl_Pages.FindAsync(pageId);
             if (page != null)
             {
                 page.IsActive = !page.IsActive;
-                page.LastUpdatedAt = DateTime.UtcNow;
+                page.lastUpdatedAt = DateTime.UtcNow;
                 await context.SaveChangesAsync();
                 return true;
             }
             return false;
         }
 
-        public async Task<bool> DeletePage(int pageId)
+        public async Task<bool> DeletePage(string pageId)
         {
             using var context = _contextFactory.CreateDbContext();
-            var page = await context.Pages.FindAsync(pageId);
+            var page = await context.tbl_Pages.FindAsync(pageId);
             if (page != null)
             {
-                context.Pages.Remove(page);
+                context.tbl_Pages.Remove(page);
                 await context.SaveChangesAsync();
                 return true;
             }

@@ -5,18 +5,18 @@ namespace EbiWiki5.Models.Entities
     public class Category
     {
         [Key]
-        public int CategoryID { get; set; }
-        public string CategoryName {  get; set; }
-        public string CaregoryDescription { get; set; }
+        public string categoryID { get; set; }
+        public string categoryName {  get; set; }
+        public string categoryDescription { get; set; }
         public bool isActive {  get; set; }
-        public DateTime CreateAt { get; set; }
-        public int CreatedByUserID { get; set; }
-        public UserAccount CreatedByUser { get; set; }
-        public DateTime LastUpdatedAt { get; set; }
-        public int LastUpdatedByUserID { get; set; }
-        public UserAccount UpdatedBy { get; set; }
-        public int UnderSystemID { get; set; }
-        public Systems UnderSystem { get; set; }
+        public DateTime createdAt { get; set; }
+        public string createdBy { get; set; }
+        public Users createdByUser { get; set; }
+        public DateTime lastUpdpatedAt { get; set; }
+        public string lastUpdatedBy { get; set; }
+        public Users lastUpdatedByUser { get; set; }
+        public string systemTypeID { get; set; }
+        public SystemType UnderSystem { get; set; }
         public List<Topic> Topics { get; set; } = new();
 
     }
