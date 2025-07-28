@@ -17,49 +17,79 @@ namespace EbiWiki5.Services
         // Load only system names - minimal query
         public async Task<List<SystemNameOnly>> GetSystemNames()
         {
+            //using var context = _contextFactory.CreateDbContext();
+            //return await context.tbl_SystemType
+            //    .Select(s => new SystemNameOnly
+            //    {
+            //        SystemID = s.systemTypeID,
+            //        SystemName = s.systemName
+            //    })
+            //    .AsNoTracking()
+            //    .ToListAsync();
             using var context = _contextFactory.CreateDbContext();
-            return await context.tbl_SystemType
-                .Select(s => new SystemNameOnly
-                {
-                    SystemID = s.systemTypeID,
-                    SystemName = s.systemName
-                })
+
+            var result = await context.tbl_SystemType
+                .FromSqlRaw("EXEC usp_SystemType_getall")
                 .AsNoTracking()
                 .ToListAsync();
+
+            // Manual projection to DTO
+            return result.Select(s => new SystemNameOnly
+            {
+                SystemID = s.systemTypeID,
+                SystemName = s.systemName
+            }).ToList();
         }
 
         // Load only category names for a system
         public async Task<List<CategoryNameOnly>> GetCategoryNames(string systemId)
         {
+            //using var context = _contextFactory.CreateDbContext();
+            //return await context.Set<Category>()
+            //    .Where(c => c.systemTypeID == systemId)
+            //    .Select(c => new CategoryNameOnly
+            //    {
+            //        CategoryID = c.categoryID,
+            //        CategoryName = c.categoryName,
+            //        Description = c.categoryDescription.Length > 10
+            //        ? c.categoryDescription.Substring(0, 10)
+            //        : c.categoryDescription
+            //    })
+            //    .AsNoTracking()
+            //    .ToListAsync();
+
             using var context = _contextFactory.CreateDbContext();
-            return await context.Set<Category>()
-                .Where(c => c.systemTypeID == systemId)
-                .Select(c => new CategoryNameOnly
-                {
-                    CategoryID = c.categoryID,
-                    CategoryName = c.categoryName,
-                    Description = c.categoryDescription.Length > 10
-                    ? c.categoryDescription.Substring(0, 10)
-                    : c.categoryDescription
-                })
-                .AsNoTracking()
+
+            var result = await context
+                .Database
+                .SqlQueryRaw<CategoryNameOnly>(
+                    "EXEC usp_Category_getBySystemId @p0", systemId
+                )
                 .ToListAsync();
+
+            return result;
         }
 
         // Load only root topic names for a category
         public async Task<List<TopicNameOnly>> GetRootTopicNames(string categoryId)
         {
+            //using var context = _contextFactory.CreateDbContext();
+            //return await context.Set<Topic>()
+            //    .Where(t => t.categoryID == categoryId && t.parentTopicId == null)
+            //    .Select(t => new TopicNameOnly
+            //    {
+            //        TopicID = t.topicID,
+            //        TopicName = t.topicName,
+            //        HasChildren = t.childTopics.Any(),
+            //        HasPages = t.pages.Any()
+            //    })
+            //    .AsNoTracking()
+            //    .ToListAsync();
             using var context = _contextFactory.CreateDbContext();
-            return await context.Set<Topic>()
-                .Where(t => t.categoryID == categoryId && t.parentTopicId == null)
-                .Select(t => new TopicNameOnly
-                {
-                    TopicID = t.topicID,
-                    TopicName = t.topicName,
-                    HasChildren = t.childTopics.Any(),
-                    HasPages = t.pages.Any()
-                })
-                .AsNoTracking()
+
+            return await context.Database
+                .SqlQueryRaw<TopicNameOnly>(
+                    "EXEC usp_Topic_GetRootTopicNames @p0", categoryId)
                 .ToListAsync();
         }
 
