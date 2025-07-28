@@ -304,7 +304,9 @@
                                         {
                                             <span class="indent">└─</span>
                                         }
-                                        📝 @pages.Title
+                                        @*@pages.Title*@
+                                        @pages.PageID
+                                        📝 
                                     </span>
                                     <div class="page-actions">
                                         <button class="btn-action view" @onclick="() => ViewPage(pages.PageID)" title="View Page">

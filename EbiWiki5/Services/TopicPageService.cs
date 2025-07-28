@@ -96,34 +96,46 @@ namespace EbiWiki5.Services
         // Load only child topic names for a parent topic
         public async Task<List<TopicNameOnly>> GetChildTopicNames(string parentTopicId)
         {
+            //using var context = _contextFactory.CreateDbContext();
+            //return await context.Set<Topic>()
+            //    .Where(t => t.parentTopicId == parentTopicId)
+            //    .Select(t => new TopicNameOnly
+            //    {
+            //        TopicID = t.topicID,
+            //        TopicName = t.topicName,
+            //        HasChildren = t.childTopics.Any(),
+            //        HasPages = t.pages.Any()
+            //    })
+            //    .AsNoTracking()
+            //    .ToListAsync();
+
             using var context = _contextFactory.CreateDbContext();
-            return await context.Set<Topic>()
-                .Where(t => t.parentTopicId == parentTopicId)
-                .Select(t => new TopicNameOnly
-                {
-                    TopicID = t.topicID,
-                    TopicName = t.topicName,
-                    HasChildren = t.childTopics.Any(),
-                    HasPages = t.pages.Any()
-                })
-                .AsNoTracking()
+            return await context.Database
+                .SqlQueryRaw<TopicNameOnly>(
+                    "EXEC usp_Topic_GetChildTopicNames @p0", parentTopicId)
                 .ToListAsync();
         }
 
         // Load only page names for a topic
         public async Task<List<PageNameOnly>> GetPageNames(string topicId)
         {
+            //using var context = _contextFactory.CreateDbContext();
+            //return await context.Set<Pages>()
+            //    .Where(p => p.topicID == topicId)
+            //    .Select(p => new PageNameOnly
+            //    {
+            //        PageID = p.pageID,
+            //        Version = p.version,
+            //        IsActive = p.IsActive,
+            //        LastUpdatedAt = p.lastUpdatedAt
+            //    })
+            //    .AsNoTracking()
+            //    .ToListAsync();
+
             using var context = _contextFactory.CreateDbContext();
-            return await context.Set<Pages>()
-                .Where(p => p.topicID == topicId)
-                .Select(p => new PageNameOnly
-                {
-                    PageID = p.pageID,
-                    Version = p.version,
-                    IsActive = p.IsActive,
-                    LastUpdatedAt = p.lastUpdatedAt
-                })
-                .AsNoTracking()
+            return await context.Database
+                .SqlQueryRaw<PageNameOnly>(
+                    "EXEC usp_Page_GetPageNamesByTopic @p0", topicId)
                 .ToListAsync();
         }
 

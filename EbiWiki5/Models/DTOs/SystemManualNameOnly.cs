@@ -28,7 +28,6 @@ namespace EbiWiki5.Models.DTOs
         public class PageNameOnly
         {
             public string PageID { get; set; }
-            public string Title { get; set; }
             public string Version { get; set; }
             public bool IsActive { get; set; }
             public DateTime LastUpdatedAt { get; set; }
