@@ -10,9 +10,41 @@
 @inject ITopicPageService TopicPageService
 @inject IJSRuntime JSRuntime
 
-<h3>Wiki Navigation</h3>
+<h3>Wiki Navigation</h3> 
+
+<button class="btn @(isSelectionMode ? "btn-secondary" : "btn-primary")" @onclick="toggleSelectionMode">
+    @if (isSelectionMode)
+    {
+        <i class="fas fa-times"></i>
+        <span>Cancel Selection</span>
+    }
+    else
+    {
+        <i class="fas fa-check-squares"></i>
+        <span>Select Items</span>
+    }
+</button>
+
+@if (isSelectionMode)
+{
+    <div class="selection-actions">
+        <span class="selection-count"> @selectedItem.Count selected </span>
+        <button class="btn btn-warning" @onclick="BulkHideSelected">
+            <i class="fas fa-eye-slash"></i>
+            Hide/Unhide Selected
+        </button>
+        <button class="btn btn-danger" @onclick="BulkDeleteSelected">
+            <i class="fas fa-trash"></i>
+            Delete Selected
+        </button>
+        <button class="btn btn-outline-secondary">
+            Clear All
+        </button>
+    </div>
+}
 
 <div class="wiki-navigation">
+    
     @* check if anything exist in system name*@
     @if (systemNames != null && systemNames.Any())
     {
@@ -23,6 +55,13 @@
                     or removed from hashset to indicate that it is trying to collapse
                 *@
                 <div class="nav-header" @onclick="() => ToggleSystem(system.SystemID)">
+                    @if (isSelectionMode)
+                    {
+                        <input type="checkbox" class="selection-checkbox"
+                               @onchange="@(e => ToggleSelection($"system-{system.SystemID}", e))"
+                               @onclick:stopPropagation
+                               checked="@selectedItem.Contains($"system-{system.SystemID}")" />
+                    }
                     @* Check it is expanded to show icon arrow down if collapse to show icon arrow right*@
                     <i class="@(expandedSystems.Contains(system.SystemID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                     <span class="nav-title">📁 @system.SystemName</span>
@@ -31,21 +70,24 @@
                     {
                         <small class="loading-indicator">Loading...</small>
                     }
-                    <div class="page-actions">
-                        @* to not bubble up the click with the click event of parent div wont collapse or expand*@
-                        <button class="btn-action view" title="View Page" @onclick:stopPropagation>
-                            <i class="fas fa-eye"></i>
-                        </button>
-                        <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
-                            <i class="fas fa-eye-slash"></i>
-                        </button>
-                        <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </div>
+                    @if (!isSelectionMode)
+                    {
+                        <div class="page-actions">
+                            @* to not bubble up the click with the click event of parent div wont collapse or expand*@
+                            <button class="btn-action view" title="View Page" @onclick:stopPropagation>
+                                <i class="fas fa-eye"></i>
+                            </button>
+                            <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
+                                <i class="fas fa-eye-slash"></i>
+                            </button>
+                            <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    }
                 </div>
                 
 
@@ -55,6 +97,13 @@
                         @foreach (var category in categoryNames[system.SystemID])
                         {
                             <div class="nav-item category-item">
+                                @if (isSelectionMode)
+                                {
+                                    <input type="checkbox" class="selection-checkbox"
+                                           @onchange="@(e => ToggleSelection($"category-{category.CategoryID}", e))"
+                                           @onclick:stopPropagation
+                                           checked="@selectedItem.Contains($"category-{category.CategoryID}")" />
+                                }
                                 <div class="nav-header" @onclick="() => ToggleCategory(category.CategoryID)">
                                     <i class="@(expandedCategories.Contains(category.CategoryID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                                     <span class="nav-title">🗂️ @category.CategoryName</span>
@@ -63,21 +112,24 @@
                                     {
                                         <small class="loading-indicator">Loading...</small>
                                     }
-                                    <div class="page-actions">
-                                        @* to not bubble up the click with the click event of parent div wont collapse or expand*@
-                                        <button class="btn-action view" title="View Page" @onclick:stopPropagation>
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                        <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
-                                            <i class="fas fa-eye-slash"></i>
-                                        </button>
-                                        <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </div>
+                                    @if (!isSelectionMode)
+                                    {
+                                        <div class="page-actions">
+                                            @* to not bubble up the click with the click event of parent div wont collapse or expand*@
+                                            <button class="btn-action view" title="View Page" @onclick:stopPropagation>
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
+                                                <i class="fas fa-eye-slash"></i>
+                                            </button>
+                                            <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    }
                                 </div>
 
                                 @if (expandedCategories.Contains(category.CategoryID) && topicNames.ContainsKey(category.CategoryID))
@@ -109,16 +161,20 @@
     private Dictionary<string, List<TopicNameOnly>> topicNames = new();
     private Dictionary<string, List<TopicNameOnly>> childTopicNames = new();
     private Dictionary<string, List<PageNameOnly>> pageNames = new();
-    
+
     // UI state
     private HashSet<string> expandedSystems = new();
     private HashSet<string> expandedCategories = new();
     private HashSet<string> expandedTopics = new();
-    
+
     // Loading indicators
     private HashSet<string> loadingCategories = new();
     private HashSet<string> loadingTopics = new();
     private HashSet<string> loadingPages = new();
+
+    // Bulk Selection State
+    private bool isSelectionMode = false;
+    private HashSet<String> selectedItem = new();
 
     protected override async Task OnInitializedAsync()
     {
@@ -253,6 +309,13 @@
 
         <div class="nav-item topic-item @levelClass">
             <div class="nav-header" @onclick="() => ToggleTopic(topic.TopicID)">
+                @if (isSelectionMode)
+                {
+                    <input type="checkbox" class="selection-checkbox"
+                           @onchange="@(e => ToggleSelection($"topic-{topic.TopicID}", e))"
+                           @onclick:stopPropagation
+                           checked="@selectedItem.Contains($"topic-{topic.TopicID}")" />
+                }
                 @if (hasExpandableContent)
                 {
                     <i class="@(expandedTopics.Contains(topic.TopicID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
@@ -268,21 +331,24 @@
                     }
                     📄 @topic.TopicName
                 </span>
-                <div class="page-actions">
-                    @* to not bubble up the click with the click event of parent div wont collapse or expand*@
-                    <button class="btn-action view" title="View Page" @onclick:stopPropagation>
-                        <i class="fas fa-eye"></i>
-                    </button>
-                    <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
-                        <i class="fas fa-edit"></i>
-                    </button>
-                    <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
-                        <i class="fas fa-eye-slash"></i>
-                    </button>
-                    <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </div>
+                @if (!isSelectionMode)
+                {
+                    <div class="page-actions">
+                        @* to not bubble up the click with the click event of parent div wont collapse or expand*@
+                        <button class="btn-action view" title="View Page" @onclick:stopPropagation>
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
+                            <i class="fas fa-eye-slash"></i>
+                        </button>
+                        <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                }
                 @if (loadingPages.Contains(topic.TopicID))
                 {
                     <small class="loading-indicator">Loading...</small>
@@ -299,6 +365,13 @@
                         {
                             <div class="nav-item page-item @(pages.IsActive ? "" : "inactive-page")">
                                 <div class="page-header">
+                                    @if (isSelectionMode)
+                                    {
+                                        <input type="checkbox" class="selection-checkbox"
+                                               @onchange="@(e => ToggleSelection($"page-{pages.PageID}", e))"
+                                               @onclick:stopPropagation
+                                               checked="@selectedItem.Contains($"page-{pages.PageID}")" />
+                                    }
                                     <span class="page-title">
                                         @for (int i = 0; i <= level; i++)
                                         {
@@ -308,20 +381,23 @@
                                         @pages.PageID
                                         📝 
                                     </span>
-                                    <div class="page-actions">
-                                        <button class="btn-action view" @onclick="() => ViewPage(pages.PageID)" title="View Page">
-                                            <i class="fas fa-eye"></i>
-                                        </button>
-                                        <button class="btn-action edit" @onclick="() => EditPage(pages.PageID)" title="Edit Page">
-                                            <i class="fas fa-edit"></i>
-                                        </button>
-                                        <button class="btn-action hide" @onclick="() => HidePage(pages.PageID, topic.TopicID)" title="Hide Page">
-                                            <i class="fas fa-eye-slash"></i>
-                                        </button>
-                                        <button class="btn-action delete" @onclick="() => DeletePage(pages.PageID, topic.TopicID)" title="Delete Page">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </div>
+                                    @if (!isSelectionMode)
+                                    {
+                                        <div class="page-actions">
+                                            <button class="btn-action view" @onclick="() => ViewPage(pages.PageID)" title="View Page">
+                                                <i class="fas fa-eye"></i>
+                                            </button>
+                                            <button class="btn-action edit" @onclick="() => EditPage(pages.PageID)" title="Edit Page">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="btn-action hide" @onclick="() => HidePage(pages.PageID, topic.TopicID)" title="Hide Page">
+                                                <i class="fas fa-eye-slash"></i>
+                                            </button>
+                                            <button class="btn-action delete" @onclick="() => DeletePage(pages.PageID, topic.TopicID)" title="Delete Page">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    }
                                 </div>
                                 <div class="page-meta">
                                     <small>Version: @pages.Version | Updated: @pages.LastUpdatedAt.ToString("MM/dd/yyyy")</small>
@@ -343,6 +419,29 @@
             }
         </div>
     };
+
+    private void toggleSelectionMode()
+    {
+        isSelectionMode = !isSelectionMode;
+        if (!isSelectionMode)
+        {
+            selectedItem.Clear();
+        }
+        StateHasChanged();
+    }
+
+    private void ToggleSelection(string itemId, ChangeEventArgs e)
+    {
+        if ((bool)e.Value)
+        {
+            selectedItem.Add(itemId);
+        }
+        else
+        {
+            selectedItem.Remove(itemId);
+        }
+        StateHasChanged();
+    }
 
     private async Task ViewPage(string pageId)
     {
@@ -373,6 +472,53 @@
         }
     }
 
+    private async Task BulkHideSelected()
+    {
+        if (!selectedItem.Any())
+            return;
+
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Are you sure you want to hide {selectedItem.Count} selected item(s)?");
+
+        if (confirmed)
+        {
+            var (success, fail) = await TopicPageService.HideBulkPage(selectedItem);
+
+            await JSRuntime.InvokeVoidAsync("alert",
+                $"Hide completed: {success} succeeded, {fail} failed.");
+
+            // Optionally refresh the state or UI here
+            // await RefreshData();
+            StateHasChanged();
+        }
+    }
+
+    private async Task BulkDeleteSelected()
+    {
+        if (!selectedItem.Any())
+            return;
+
+        var confirmed = await JSRuntime.InvokeAsync<bool>("confirm",
+            $"Are you sure you want to delete {selectedItem.Count} selected item(s)?");
+
+        if (confirmed)
+        {
+            var (success, fail) = await TopicPageService.DeleteBulkPage(selectedItem);
+
+            await JSRuntime.InvokeVoidAsync("alert",
+                $"Hide completed: {success} succeeded, {fail} failed.");
+
+            // Optionally refresh the state or UI here
+            // await RefreshData();
+
+            await RefreshAllData();
+
+            selectedItem.Clear();
+            isSelectionMode = false;
+            StateHasChanged();
+        }
+    }
+
     private async Task DeletePage(string pageId, string topicId)
     {
         var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this page? This action cannot be undone.");
@@ -389,6 +535,57 @@
                 pageNames[topicId] = await TopicPageService.GetPageNames(topicId);
                 StateHasChanged();
             }
+        }
+    }
+
+    private async Task RefreshAllData()
+    {
+        try
+        {
+            // Show loading indicator
+            await JSRuntime.InvokeVoidAsync("console.log", "Refreshing all data...");
+
+            // Clear all cached data
+            categoryNames.Clear();
+            topicNames.Clear();
+            childTopicNames.Clear();
+            pageNames.Clear();
+
+            // Reload system names
+            systemNames = await TopicPageService.GetSystemNames();
+
+            // Reload expanded systems
+            var systemsToReload = expandedSystems.ToList();
+            foreach (var systemId in systemsToReload)
+            {
+                var categories = await TopicPageService.GetCategoryNames(systemId);
+                categoryNames[systemId] = categories;
+            }
+
+            // Reload expanded categories
+            var categoriesToReload = expandedCategories.ToList();
+            foreach (var categoryId in categoriesToReload)
+            {
+                var topics = await TopicPageService.GetRootTopicNames(categoryId);
+                topicNames[categoryId] = topics;
+            }
+
+            // Reload expanded topics
+            var topicsToReload = expandedTopics.ToList();
+            foreach (var topicId in topicsToReload)
+            {
+                var children = await TopicPageService.GetChildTopicNames(topicId);
+                var pages = await TopicPageService.GetPageNames(topicId);
+
+                childTopicNames[topicId] = children;
+                pageNames[topicId] = pages;
+            }
+
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"Error refreshing data: {ex.Message}");
         }
     }
 }

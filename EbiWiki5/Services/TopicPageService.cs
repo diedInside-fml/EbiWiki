@@ -1,6 +1,8 @@
 ﻿using EbiWiki5.Data;
 using EbiWiki5.Models.Entities;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Internal;
+using Microsoft.Extensions.Logging;
 using static EbiWiki5.Models.DTOs.SystemManualNameOnly;
 
 namespace EbiWiki5.Services
@@ -8,10 +10,12 @@ namespace EbiWiki5.Services
     public class TopicPageService : ITopicPageService
     {
         private readonly IDbContextFactory<AppDbContext> _contextFactory;
+        private readonly ILogger<TopicPageService> _logger;
 
-        public TopicPageService(IDbContextFactory<AppDbContext> contextFactory)
+        public TopicPageService(IDbContextFactory<AppDbContext> contextFactory, ILogger<TopicPageService> logger)
         {
             _contextFactory = contextFactory;
+            _logger = logger;
         }
 
         // Load only system names - minimal query
@@ -146,12 +150,96 @@ namespace EbiWiki5.Services
             var page = await context.tbl_Pages.FindAsync(pageId);
             if (page != null)
             {
-                page.IsActive = !page.IsActive;
+                page.IsHidden = !page.IsHidden;
                 page.lastUpdatedAt = DateTime.UtcNow;
                 await context.SaveChangesAsync();
-                return true;
+                return true; 
             }
             return false;
+        }
+
+        public async Task<(int, int )> HideBulkPage(HashSet<string> itemIds)
+        {
+            int successHiding = 0;
+            int failHiding = 0;
+
+            foreach (var item in itemIds)
+            {
+                var parts = item.Split('-', 2); // limit split to 2 parts
+                if (parts.Length != 2)
+                {
+                    _logger.LogWarning($"Invalid item format: {item}");
+                    failHiding++;
+                    continue;
+                }
+                _logger.LogWarning($"Item: {item}");
+
+                var type = parts[0].Trim().ToLower();
+                var id = parts[1].Trim();
+
+                try
+                {
+                    bool success = false;
+
+                    if (type == "page")
+                    {
+                        success = await HidePage(id);
+                    }
+
+                    if (success)
+                        successHiding++;
+                    else
+                        failHiding++;
+                }
+                catch
+                {
+                    failHiding++;
+                }
+            }
+
+            return (successHiding, failHiding);
+        }
+
+        public async Task<(int, int)> DeleteBulkPage(HashSet<string> itemIds)
+        {
+            int successDeleting = 0;
+            int failDeleting = 0;
+
+            foreach (var item in itemIds)
+            {
+                var parts = item.Split('-', 2); // limit split to 2 parts
+                if (parts.Length != 2)
+                {
+                    _logger.LogWarning($"Invalid item format: {item}");
+                    failDeleting++;
+                    continue;
+                }
+                _logger.LogWarning($"Item: {item}");
+
+                var type = parts[0].Trim().ToLower();
+                var id = parts[1].Trim();
+
+                try
+                {
+                    bool success = false;
+
+                    if (type == "page")
+                    {
+                        success = await DeletePage(id);
+                    }
+
+                    if (success)
+                        successDeleting++;
+                    else
+                        failDeleting++;
+                }
+                catch
+                {
+                    failDeleting++;
+                }
+            }
+
+            return (successDeleting, failDeleting);
         }
 
         public async Task<bool> DeletePage(string pageId)
