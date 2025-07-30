@@ -21,7 +21,7 @@
     else
     {
         <i class="fas fa-check-squares"></i>
-        <span>Select Items</span>
+        <span>Select Pages</span>
     }
 </button>
 
@@ -33,10 +33,10 @@
             <i class="fas fa-eye-slash"></i>
             Hide/Unhide Selected
         </button>
-        <button class="btn btn-danger" @onclick="BulkDeleteSelected">
+        @* <button class="btn btn-danger" @onclick="BulkDeleteSelected">
             <i class="fas fa-trash"></i>
             Delete Selected
-        </button>
+        </button> *@
         <button class="btn btn-outline-secondary">
             Clear All
         </button>
@@ -55,13 +55,6 @@
                     or removed from hashset to indicate that it is trying to collapse
                 *@
                 <div class="nav-header" @onclick="() => ToggleSystem(system.SystemID)">
-                    @if (isSelectionMode)
-                    {
-                        <input type="checkbox" class="selection-checkbox"
-                               @onchange="@(e => ToggleSelection($"system-{system.SystemID}", e))"
-                               @onclick:stopPropagation
-                               checked="@selectedItem.Contains($"system-{system.SystemID}")" />
-                    }
                     @* Check it is expanded to show icon arrow down if collapse to show icon arrow right*@
                     <i class="@(expandedSystems.Contains(system.SystemID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                     <span class="nav-title">📁 @system.SystemName</span>
@@ -74,9 +67,6 @@
                     {
                         <div class="page-actions">
                             @* to not bubble up the click with the click event of parent div wont collapse or expand*@
-                            <button class="btn-action view" title="View Page" @onclick:stopPropagation>
-                                <i class="fas fa-eye"></i>
-                            </button>
                             <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
                                 <i class="fas fa-edit"></i>
                             </button>
@@ -97,13 +87,6 @@
                         @foreach (var category in categoryNames[system.SystemID])
                         {
                             <div class="nav-item category-item">
-                                @if (isSelectionMode)
-                                {
-                                    <input type="checkbox" class="selection-checkbox"
-                                           @onchange="@(e => ToggleSelection($"category-{category.CategoryID}", e))"
-                                           @onclick:stopPropagation
-                                           checked="@selectedItem.Contains($"category-{category.CategoryID}")" />
-                                }
                                 <div class="nav-header" @onclick="() => ToggleCategory(category.CategoryID)">
                                     <i class="@(expandedCategories.Contains(category.CategoryID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                                     <span class="nav-title">🗂️ @category.CategoryName</span>
@@ -116,9 +99,6 @@
                                     {
                                         <div class="page-actions">
                                             @* to not bubble up the click with the click event of parent div wont collapse or expand*@
-                                            <button class="btn-action view" title="View Page" @onclick:stopPropagation>
-                                                <i class="fas fa-eye"></i>
-                                            </button>
                                             <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
                                                 <i class="fas fa-edit"></i>
                                             </button>
@@ -309,13 +289,6 @@
 
         <div class="nav-item topic-item @levelClass">
             <div class="nav-header" @onclick="() => ToggleTopic(topic.TopicID)">
-                @if (isSelectionMode)
-                {
-                    <input type="checkbox" class="selection-checkbox"
-                           @onchange="@(e => ToggleSelection($"topic-{topic.TopicID}", e))"
-                           @onclick:stopPropagation
-                           checked="@selectedItem.Contains($"topic-{topic.TopicID}")" />
-                }
                 @if (hasExpandableContent)
                 {
                     <i class="@(expandedTopics.Contains(topic.TopicID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
@@ -333,11 +306,8 @@
                 </span>
                 @if (!isSelectionMode)
                 {
-                    <div class="page-actions">
+                    <div class="page-actions" style="margin-right: 12px">
                         @* to not bubble up the click with the click event of parent div wont collapse or expand*@
-                        <button class="btn-action view" title="View Page" @onclick:stopPropagation>
-                            <i class="fas fa-eye"></i>
-                        </button>
                         <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
                             <i class="fas fa-edit"></i>
                         </button>
@@ -369,7 +339,6 @@
                                     {
                                         <input type="checkbox" class="selection-checkbox"
                                                @onchange="@(e => ToggleSelection($"page-{pages.PageID}", e))"
-                                               @onclick:stopPropagation
                                                checked="@selectedItem.Contains($"page-{pages.PageID}")" />
                                     }
                                     <span class="page-title">
@@ -384,9 +353,7 @@
                                     @if (!isSelectionMode)
                                     {
                                         <div class="page-actions">
-                                            <button class="btn-action view" @onclick="() => ViewPage(pages.PageID)" title="View Page">
-                                                <i class="fas fa-eye"></i>
-                                            </button>
+                                            
                                             <button class="btn-action edit" @onclick="() => EditPage(pages.PageID)" title="Edit Page">
                                                 <i class="fas fa-edit"></i>
                                             </button>
@@ -456,7 +423,10 @@
     private async Task HidePage(string pageId, string topicId)
     {
         var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to hide this page?");
-        if (confirmed)
+        if (!confirmed)
+            return;
+
+        try
         {
             var success = await TopicPageService.HidePage(pageId);
             if (!success)
@@ -465,10 +435,13 @@
             }
             else
             {
-                // Refresh the page names for this topic
                 pageNames[topicId] = await TopicPageService.GetPageNames(topicId);
                 StateHasChanged();
             }
+        }
+        catch (Exception ex)
+        {
+            await JSRuntime.InvokeVoidAsync("alert", $"An error occurred: {ex.Message}");
         }
     }
 
@@ -488,7 +461,9 @@
                 $"Hide completed: {success} succeeded, {fail} failed.");
 
             // Optionally refresh the state or UI here
-            // await RefreshData();
+            //await RefreshData();
+            toggleSelectionMode();
+            await RefreshAllData();
             StateHasChanged();
         }
     }
@@ -506,7 +481,7 @@
             var (success, fail) = await TopicPageService.DeleteBulkPage(selectedItem);
 
             await JSRuntime.InvokeVoidAsync("alert",
-                $"Hide completed: {success} succeeded, {fail} failed.");
+                $"Hide/Unhide completed: {success} succeeded, {fail} failed.");
 
             // Optionally refresh the state or UI here
             // await RefreshData();

@@ -21,15 +21,6 @@ namespace EbiWiki5.Services
         // Load only system names - minimal query
         public async Task<List<SystemNameOnly>> GetSystemNames()
         {
-            //using var context = _contextFactory.CreateDbContext();
-            //return await context.tbl_SystemType
-            //    .Select(s => new SystemNameOnly
-            //    {
-            //        SystemID = s.systemTypeID,
-            //        SystemName = s.systemName
-            //    })
-            //    .AsNoTracking()
-            //    .ToListAsync();
             using var context = _contextFactory.CreateDbContext();
 
             var result = await context.tbl_SystemType
@@ -48,20 +39,6 @@ namespace EbiWiki5.Services
         // Load only category names for a system
         public async Task<List<CategoryNameOnly>> GetCategoryNames(string systemId)
         {
-            //using var context = _contextFactory.CreateDbContext();
-            //return await context.Set<Category>()
-            //    .Where(c => c.systemTypeID == systemId)
-            //    .Select(c => new CategoryNameOnly
-            //    {
-            //        CategoryID = c.categoryID,
-            //        CategoryName = c.categoryName,
-            //        Description = c.categoryDescription.Length > 10
-            //        ? c.categoryDescription.Substring(0, 10)
-            //        : c.categoryDescription
-            //    })
-            //    .AsNoTracking()
-            //    .ToListAsync();
-
             using var context = _contextFactory.CreateDbContext();
 
             var result = await context
@@ -77,18 +54,6 @@ namespace EbiWiki5.Services
         // Load only root topic names for a category
         public async Task<List<TopicNameOnly>> GetRootTopicNames(string categoryId)
         {
-            //using var context = _contextFactory.CreateDbContext();
-            //return await context.Set<Topic>()
-            //    .Where(t => t.categoryID == categoryId && t.parentTopicId == null)
-            //    .Select(t => new TopicNameOnly
-            //    {
-            //        TopicID = t.topicID,
-            //        TopicName = t.topicName,
-            //        HasChildren = t.childTopics.Any(),
-            //        HasPages = t.pages.Any()
-            //    })
-            //    .AsNoTracking()
-            //    .ToListAsync();
             using var context = _contextFactory.CreateDbContext();
 
             return await context.Database
@@ -100,19 +65,6 @@ namespace EbiWiki5.Services
         // Load only child topic names for a parent topic
         public async Task<List<TopicNameOnly>> GetChildTopicNames(string parentTopicId)
         {
-            //using var context = _contextFactory.CreateDbContext();
-            //return await context.Set<Topic>()
-            //    .Where(t => t.parentTopicId == parentTopicId)
-            //    .Select(t => new TopicNameOnly
-            //    {
-            //        TopicID = t.topicID,
-            //        TopicName = t.topicName,
-            //        HasChildren = t.childTopics.Any(),
-            //        HasPages = t.pages.Any()
-            //    })
-            //    .AsNoTracking()
-            //    .ToListAsync();
-
             using var context = _contextFactory.CreateDbContext();
             return await context.Database
                 .SqlQueryRaw<TopicNameOnly>(
@@ -123,19 +75,6 @@ namespace EbiWiki5.Services
         // Load only page names for a topic
         public async Task<List<PageNameOnly>> GetPageNames(string topicId)
         {
-            //using var context = _contextFactory.CreateDbContext();
-            //return await context.Set<Pages>()
-            //    .Where(p => p.topicID == topicId)
-            //    .Select(p => new PageNameOnly
-            //    {
-            //        PageID = p.pageID,
-            //        Version = p.version,
-            //        IsActive = p.IsActive,
-            //        LastUpdatedAt = p.lastUpdatedAt
-            //    })
-            //    .AsNoTracking()
-            //    .ToListAsync();
-
             using var context = _contextFactory.CreateDbContext();
             return await context.Database
                 .SqlQueryRaw<PageNameOnly>(
@@ -147,13 +86,21 @@ namespace EbiWiki5.Services
         public async Task<bool> HidePage(string pageId)
         {
             using var context = _contextFactory.CreateDbContext();
-            var page = await context.tbl_Pages.FindAsync(pageId);
-            if (page != null)
+            //var page = await context.tbl_Pages.FindAsync(pageId);
+            //if (page != null)
+            //{
+            //    page.IsHidden = !page.IsHidden;
+            //    page.lastUpdatedAt = DateTime.UtcNow;
+            //    await context.SaveChangesAsync();
+            //    return true; 
+            //}
+
+            var rowsAffected = await context.Database.ExecuteSqlRawAsync(
+            "EXEC dbo.usp_pages_HidePage @PageID = {0}", pageId);
+
+            if(rowsAffected == 1)
             {
-                page.IsHidden = !page.IsHidden;
-                page.lastUpdatedAt = DateTime.UtcNow;
-                await context.SaveChangesAsync();
-                return true; 
+                return true;
             }
             return false;
         }
@@ -181,7 +128,7 @@ namespace EbiWiki5.Services
                 {
                     bool success = false;
 
-                    if (type == "page")
+                    if (type == "page") 
                     {
                         success = await HidePage(id);
                     }
