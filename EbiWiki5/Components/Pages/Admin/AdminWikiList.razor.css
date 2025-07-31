@@ -21,7 +21,7 @@
 
 /* Main Container */
 .wiki-navigation {
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+/*    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;*/
     max-width: 900px;
     margin: auto;
 /*    background: var(--wiki-bg-primary);
@@ -67,6 +67,12 @@
         background-color: #f8fafc;
     }
 
+.hideDelete-button {
+    display: flex;
+    gap: 14px;
+    margin: 15px auto;
+    max-width: 900px;
+}
 /* Navigation Headers */
 .nav-header {
     display: flex;

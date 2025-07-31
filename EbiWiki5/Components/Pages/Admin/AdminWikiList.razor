@@ -12,18 +12,42 @@
 
 <h3>Wiki Navigation</h3> 
 
-<button class="btn @(isSelectionMode ? "btn-secondary" : "btn-primary")" @onclick="toggleSelectionMode">
-    @if (isSelectionMode)
+<div class="hideDelete-button">
+    @if (!isSelectionModeDelete)
     {
-        <i class="fas fa-times"></i>
-        <span>Cancel Selection</span>
+        <button class="btn @(isSelectionMode ? "btn-secondary" : "btn-warning")" @onclick="toggleSelectionMode">
+            @if (isSelectionMode)
+            {
+                <i class="fas fa-times"></i>
+                <span>Cancel Selection</span>
+            }
+            else
+            {
+                <i class="fas fa-check-squares"></i>
+                <span>Select Pages to Hide/Unhide</span>
+            }
+        </button>
     }
-    else
+
+    @if (!isSelectionMode)
     {
-        <i class="fas fa-check-squares"></i>
-        <span>Select Pages</span>
+        <button class="btn @(isSelectionModeDelete ? "btn-secondary" : "btn-danger")" @onclick="toggleSelectionModeDelete">
+            @if (isSelectionModeDelete)
+            {
+                <i class="fas fa-times"></i>
+                <span>Cancel Selection</span>
+            }
+            else
+            {
+                <i class="fas fa-check-squares"></i>
+                <span>Select Item to Delete</span>
+            }
+        </button>
     }
-</button>
+</div>
+
+
+
 
 @if (isSelectionMode)
 {
@@ -33,10 +57,20 @@
             <i class="fas fa-eye-slash"></i>
             Hide/Unhide Selected
         </button>
-        @* <button class="btn btn-danger" @onclick="BulkDeleteSelected">
-            <i class="fas fa-trash"></i>
+        <button class="btn btn-outline-secondary">
+            Clear All
+        </button>
+    </div>
+}
+
+@if (isSelectionModeDelete)
+{
+    <div class="selection-actions">
+        <span class="selection-count"> @selectedItem.Count selected </span>
+        <button class="btn btn-danger" @onclick="BulkDeleteSelected">
+            <i class="fas fa-eye-slash"></i>
             Delete Selected
-        </button> *@
+        </button>
         <button class="btn btn-outline-secondary">
             Clear All
         </button>
@@ -55,6 +89,13 @@
                     or removed from hashset to indicate that it is trying to collapse
                 *@
                 <div class="nav-header" @onclick="() => ToggleSystem(system.SystemID)">
+                    @* This is a checkbox that works only if users want to delete something in database *@
+                    @if (isSelectionModeDelete)
+                    {
+                        <input type="checkbox" class="selection-checkbox" @onclick:stopPropagation
+                               @onchange="@(e => ToggleSelection($"system-{system.SystemID}", e))"
+                               checked="@selectedItem.Contains($"system-{system.SystemID}")" />
+                    }
                     @* Check it is expanded to show icon arrow down if collapse to show icon arrow right*@
                     <i class="@(expandedSystems.Contains(system.SystemID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                     <span class="nav-title">📁 @system.SystemName</span>
@@ -63,7 +104,7 @@
                     {
                         <small class="loading-indicator">Loading...</small>
                     }
-                    @if (!isSelectionMode)
+                    @if (!isSelectionMode && !isSelectionModeDelete)
                     {
                         <div class="page-actions">
                             @* to not bubble up the click with the click event of parent div wont collapse or expand*@
@@ -88,6 +129,12 @@
                         {
                             <div class="nav-item category-item">
                                 <div class="nav-header" @onclick="() => ToggleCategory(category.CategoryID)">
+                                    @if (isSelectionModeDelete)
+                                    {
+                                        <input type="checkbox" class="selection-checkbox" @onclick:stopPropagation
+                                               @onchange="@(e => ToggleSelection($"category-{category.CategoryID}", e))"
+                                               checked="@selectedItem.Contains($"category-{category.CategoryID}")" />
+                                    }
                                     <i class="@(expandedCategories.Contains(category.CategoryID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
                                     <span class="nav-title">🗂️ @category.CategoryName</span>
                                     @* <small class="description">@category.Description</small> *@
@@ -95,7 +142,7 @@
                                     {
                                         <small class="loading-indicator">Loading...</small>
                                     }
-                                    @if (!isSelectionMode)
+                                    @if (!isSelectionMode && !isSelectionModeDelete)
                                     {
                                         <div class="page-actions">
                                             @* to not bubble up the click with the click event of parent div wont collapse or expand*@
@@ -154,6 +201,7 @@
 
     // Bulk Selection State
     private bool isSelectionMode = false;
+    private bool isSelectionModeDelete = false;
     private HashSet<String> selectedItem = new();
 
     protected override async Task OnInitializedAsync()
@@ -258,12 +306,12 @@
             {
                 loadingPages.Add(topicId);
                 StateHasChanged();
-                
+
                 try
                 {
                     var children = await TopicPageService.GetChildTopicNames(topicId);
                     var pages = await TopicPageService.GetPageNames(topicId);
-                    
+
                     childTopicNames[topicId] = children;
                     pageNames[topicId] = pages;
                 }
@@ -280,6 +328,14 @@
         }
     }
 
+    private async Task ToggleSystemAll(string systemId)
+    {
+        if (expandedSystems.Contains(systemId))
+        {
+            return;
+        }
+    }
+
     private RenderFragment RenderTopic(TopicNameOnly topic, int level) => __builder =>
     {
         @* for css class to implement nesting level *@
@@ -289,6 +345,12 @@
 
         <div class="nav-item topic-item @levelClass">
             <div class="nav-header" @onclick="() => ToggleTopic(topic.TopicID)">
+                @if (isSelectionModeDelete)
+                {
+                    <input type="checkbox" class="selection-checkbox" @onclick:stopPropagation
+                           @onchange="@(e => ToggleSelection($"topic-{topic.TopicID}", e))"
+                           checked="@selectedItem.Contains($"topic-{topic.TopicID}")" />
+                }
                 @if (hasExpandableContent)
                 {
                     <i class="@(expandedTopics.Contains(topic.TopicID) ? "fas fa-chevron-down" : "fas fa-chevron-right") dropDIcon"></i>
@@ -304,7 +366,7 @@
                     }
                     📄 @topic.TopicName
                 </span>
-                @if (!isSelectionMode)
+                @if (!isSelectionMode && !isSelectionModeDelete)
                 {
                     <div class="page-actions" style="margin-right: 12px">
                         @* to not bubble up the click with the click event of parent div wont collapse or expand*@
@@ -335,9 +397,9 @@
                         {
                             <div class="nav-item page-item @(pages.IsActive ? "" : "inactive-page")">
                                 <div class="page-header">
-                                    @if (isSelectionMode)
+                                    @if (isSelectionMode || isSelectionModeDelete)
                                     {
-                                        <input type="checkbox" class="selection-checkbox"
+                                        <input type="checkbox" class="selection-checkbox" @onclick:stopPropagation
                                                @onchange="@(e => ToggleSelection($"page-{pages.PageID}", e))"
                                                checked="@selectedItem.Contains($"page-{pages.PageID}")" />
                                     }
@@ -350,7 +412,7 @@
                                         @pages.PageID
                                         📝 
                                     </span>
-                                    @if (!isSelectionMode)
+                                    @if (!isSelectionMode && !isSelectionModeDelete)
                                     {
                                         <div class="page-actions">
                                             
@@ -397,17 +459,240 @@
         StateHasChanged();
     }
 
+    private void toggleSelectionModeDelete()
+    {
+        isSelectionModeDelete = !isSelectionModeDelete;
+        if(!isSelectionModeDelete)
+        {
+            selectedItem.Clear();
+        }
+    }
+
+    // Replace your existing ToggleSelection method and add these new methods:
+
     private void ToggleSelection(string itemId, ChangeEventArgs e)
     {
-        if ((bool)e.Value)
+        bool isSelected = (bool)e.Value;
+
+        if (isSelected)
         {
+            // Add the item
             selectedItem.Add(itemId);
+            // Select all children if this is a parent item
+            SelectAllChildren(itemId);
         }
         else
         {
+            // Remove the item
             selectedItem.Remove(itemId);
+            // Deselect all children
+            DeselectAllChildren(itemId);
+            // Deselect parent if this was a child
+            DeselectParentIfNeeded(itemId);
         }
+
         StateHasChanged();
+    }
+
+    private async Task SelectAllChildren(string itemId)
+    {
+        var parts = itemId.Split('-');
+        var itemType = parts[0];
+        var id = parts[1];
+        await ToggleSystem(id);
+        
+        switch (itemType)
+        {
+            case "system":
+                // Select all categories in this system
+                
+                if (categoryNames.ContainsKey(id))
+                {
+                    foreach (var category in categoryNames[id])
+                    {
+                        var categoryId = $"category-{category.CategoryID}";
+                        selectedItem.Add(categoryId);
+                        SelectAllChildren(categoryId);
+                    }
+                }
+                break;
+
+            case "category":
+                // Select all topics in this category
+                if (topicNames.ContainsKey(id))
+                {
+                    foreach (var topic in topicNames[id])
+                    {
+                        var topicId = $"topic-{topic.TopicID}";
+                        selectedItem.Add(topicId);
+                        SelectAllChildren(topicId);
+                    }
+                }
+                break;
+
+            case "topic":
+                // Select all pages and child topics in this topic
+                if (pageNames.ContainsKey(id))
+                {
+                    foreach (var page in pageNames[id])
+                    {
+                        selectedItem.Add($"page-{page.PageID}");
+                    }
+                }
+
+                if (childTopicNames.ContainsKey(id))
+                {
+                    foreach (var childTopic in childTopicNames[id])
+                    {
+                        var childTopicId = $"topic-{childTopic.TopicID}";
+                        selectedItem.Add(childTopicId);
+                        SelectAllChildren(childTopicId);
+                    }
+                }
+                break;
+        }
+    }
+
+    private void DeselectAllChildren(string itemId)
+    {
+        var parts = itemId.Split('-');
+        var itemType = parts[0];
+        var id = parts[1];
+
+        switch (itemType)
+        {
+            case "system":
+                // Deselect all categories in this system
+                if (categoryNames.ContainsKey(id))
+                {
+                    foreach (var category in categoryNames[id])
+                    {
+                        var categoryId = $"category-{category.CategoryID}";
+                        selectedItem.Remove(categoryId);
+                        DeselectAllChildren(categoryId);
+                    }
+                }
+                break;
+
+            case "category":
+                // Deselect all topics in this category
+                if (topicNames.ContainsKey(id))
+                {
+                    foreach (var topic in topicNames[id])
+                    {
+                        var topicId = $"topic-{topic.TopicID}";
+                        selectedItem.Remove(topicId);
+                        DeselectAllChildren(topicId);
+                    }
+                }
+                break;
+
+            case "topic":
+                // Deselect all pages and child topics in this topic
+                if (pageNames.ContainsKey(id))
+                {
+                    foreach (var page in pageNames[id])
+                    {
+                        selectedItem.Remove($"page-{page.PageID}");
+                    }
+                }
+
+                if (childTopicNames.ContainsKey(id))
+                {
+                    foreach (var childTopic in childTopicNames[id])
+                    {
+                        var childTopicId = $"topic-{childTopic.TopicID}";
+                        selectedItem.Remove(childTopicId);
+                        DeselectAllChildren(childTopicId);
+                    }
+                }
+                break;
+        }
+    }
+
+    private void DeselectParentIfNeeded(string itemId)
+    {
+        var parts = itemId.Split('-');
+        var itemType = parts[0];
+        var id = parts[1];
+
+        switch (itemType)
+        {
+            case "category":
+                // Find parent system and deselect if needed
+                var parentSystemId = FindParentSystemId(id);
+                if (!string.IsNullOrEmpty(parentSystemId))
+                {
+                    selectedItem.Remove($"system-{parentSystemId}");
+                }
+                break;
+
+            case "topic":
+                // Find parent category and deselect if needed
+                var parentCategoryId = FindParentCategoryId(id);
+                if (!string.IsNullOrEmpty(parentCategoryId))
+                {
+                    selectedItem.Remove($"category-{parentCategoryId}");
+                    DeselectParentIfNeeded($"category-{parentCategoryId}");
+                }
+                break;
+
+            case "page":
+                // Find parent topic and deselect if needed
+                var parentTopicId = FindParentTopicId(id);
+                if (!string.IsNullOrEmpty(parentTopicId))
+                {
+                    selectedItem.Remove($"topic-{parentTopicId}");
+                    DeselectParentIfNeeded($"topic-{parentTopicId}");
+                }
+                break;
+        }
+    }
+
+    private string FindParentSystemId(string categoryId)
+    {
+        foreach (var system in categoryNames)
+        {
+            if (system.Value.Any(cat => cat.CategoryID == categoryId))
+            {
+                return system.Key;
+            }
+        }
+        return null;
+    }
+
+    private string FindParentCategoryId(string topicId)
+    {
+        foreach (var category in topicNames)
+        {
+            if (category.Value.Any(topic => topic.TopicID == topicId))
+            {
+                return category.Key;
+            }
+        }
+
+        // Also check child topics
+        foreach (var parentTopic in childTopicNames)
+        {
+            if (parentTopic.Value.Any(topic => topic.TopicID == topicId))
+            {
+                return FindParentCategoryId(parentTopic.Key);
+            }
+        }
+
+        return null;
+    }
+
+    private string FindParentTopicId(string pageId)
+    {
+        foreach (var topic in pageNames)
+        {
+            if (topic.Value.Any(page => page.PageID == pageId))
+            {
+                return topic.Key;
+            }
+        }
+        return null;
     }
 
     private async Task ViewPage(string pageId)
@@ -483,13 +768,8 @@
             await JSRuntime.InvokeVoidAsync("alert",
                 $"Hide/Unhide completed: {success} succeeded, {fail} failed.");
 
-            // Optionally refresh the state or UI here
-            // await RefreshData();
-
+            toggleSelectionMode();
             await RefreshAllData();
-
-            selectedItem.Clear();
-            isSelectionMode = false;
             StateHasChanged();
         }
     }

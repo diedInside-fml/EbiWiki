@@ -86,17 +86,8 @@ namespace EbiWiki5.Services
         public async Task<bool> HidePage(string pageId)
         {
             using var context = _contextFactory.CreateDbContext();
-            //var page = await context.tbl_Pages.FindAsync(pageId);
-            //if (page != null)
-            //{
-            //    page.IsHidden = !page.IsHidden;
-            //    page.lastUpdatedAt = DateTime.UtcNow;
-            //    await context.SaveChangesAsync();
-            //    return true; 
-            //}
-
             var rowsAffected = await context.Database.ExecuteSqlRawAsync(
-            "EXEC dbo.usp_pages_HidePage @PageID = {0}", pageId);
+            "EXEC dbo.usp_Pages_HidePage @PageID = {0}", pageId);
 
             if(rowsAffected == 1)
             {
@@ -104,6 +95,42 @@ namespace EbiWiki5.Services
             }
             return false;
         }
+
+        public async Task<bool> DeletePage(string pageId)
+        {
+            using var context = _contextFactory.CreateDbContext();
+            var rowsAffected = await context.Database.ExecuteSqlRawAsync(
+                "EXEC dbo.usp_Pages_delete @id = {0}", pageId);
+
+            if (rowsAffected == 1)
+            {
+                return true;
+            }
+            return false;
+        }
+
+        public async Task<bool> DeleteTopic(string topicId)
+        {
+            using var context = _contextFactory.CreateDbContext();
+            var rowsAffected = await context.Database.ExecuteSqlRawAsync(
+                "EXEC usp_Topic_DeleteByParentTopicID @id", topicId);
+            rowsAffected += await context.Database.ExecuteSqlRawAsync(
+                "EXEC usp_Topic_delete @id = {0}", topicId);
+            if (rowsAffected > 0)
+            {
+                return true;
+            }
+            return false;
+        }
+
+        //public async Task<bool> DeleteCategory(string categoryId)
+        //{
+        //    using var context = _contextFactory.CreateDbContext();
+        //    var rowsAffected = await context.Database.ExecuteSqlRawAsync(
+        //        "EXEC usp_Topic_DeleteByParentTopicID @id", topicId);
+        //    rowsAffected += await context.Database.ExecuteSqlRawAsync(
+        //        "EXEC usp_Topic_delete @id = {0}", topicId);
+        //}
 
         public async Task<(int, int )> HideBulkPage(HashSet<string> itemIds)
         {
@@ -187,19 +214,6 @@ namespace EbiWiki5.Services
             }
 
             return (successDeleting, failDeleting);
-        }
-
-        public async Task<bool> DeletePage(string pageId)
-        {
-            using var context = _contextFactory.CreateDbContext();
-            var page = await context.tbl_Pages.FindAsync(pageId);
-            if (page != null)
-            {
-                context.tbl_Pages.Remove(page);
-                await context.SaveChangesAsync();
-                return true;
-            }
-            return false;
         }
     }
 }
