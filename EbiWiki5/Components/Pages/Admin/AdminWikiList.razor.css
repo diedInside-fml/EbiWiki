@@ -210,15 +210,16 @@
 
 /* Page Items */
 .page-item {
-    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+/*    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);*/
 /*    border-left: 4px solid var(--wiki-success);*/
     margin: 2px 0;
     border-radius: 4px;
     border-left: 4px solid purple;
 }
 
+/*Affecting the hover color of page item*/
     .page-item:hover{
-        background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);
+/*        background: linear-gradient(135deg, #dcfce7 0%, #bbf7d0 100%);*/
         transform: translateX(2px);
     }
 
