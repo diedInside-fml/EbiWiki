@@ -11,7 +11,10 @@ namespace EbiWiki5.Services
         Task<List<PageNameOnly>> GetPageNames(string topicId);
         Task<bool> HidePage(string pageId);
         Task<bool> DeletePage(string pageId);
-        Task<(int, int)> HideBulkPage(HashSet<string> itemIds);
-        Task<(int, int)> DeleteBulkPage(HashSet<string> itemIds);
+        Task<(int, bool)> DeleteTopic(string topicId);
+        Task<bool> DeleteCategory(string categoryId);
+        Task<bool> DeleteSystemType(string systemId);
+        Task<int> HideBulkPage(HashSet<string> itemIds);
+        Task<int> DeleteBulkPage(HashSet<string> itemIds);
     }
 }

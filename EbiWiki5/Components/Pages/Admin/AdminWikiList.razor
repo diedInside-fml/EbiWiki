@@ -46,9 +46,6 @@
     }
 </div>
 
-
-
-
 @if (isSelectionMode)
 {
     <div class="selection-actions">
@@ -328,12 +325,132 @@
         }
     }
 
+    private async Task ExpandAllChildTopicsAndPages(string topicId)
+    {
+        if (!expandedTopics.Contains(topicId))
+            expandedTopics.Add(topicId);
+
+        if (!childTopicNames.ContainsKey(topicId) || !pageNames.ContainsKey(topicId))
+        {
+            loadingPages.Add(topicId);
+            // StateHasChanged();
+
+            try
+            {
+                var children = await TopicPageService.GetChildTopicNames(topicId);
+                var pages = await TopicPageService.GetPageNames(topicId);
+
+                childTopicNames[topicId] = children;
+                pageNames[topicId] = pages;
+            }
+            catch (Exception ex)
+            {
+                await JSRuntime.InvokeVoidAsync("alert", $"Error loading child topics/pages: {ex.Message}");
+            }
+            finally
+            {
+                loadingPages.Remove(topicId);
+                // StateHasChanged();
+            }
+        }
+
+        if (childTopicNames.TryGetValue(topicId, out var childrenList))
+        {
+            foreach (var child in childrenList)
+            {
+                await ExpandAllChildTopicsAndPages(child.TopicID);
+            }
+        }
+    }
+
     private async Task ToggleSystemAll(string systemId)
     {
-        if (expandedSystems.Contains(systemId))
+        if (!expandedSystems.Contains(systemId))
         {
-            return;
+            expandedSystems.Add(systemId);
+
+            if(!categoryNames.ContainsKey(systemId))
+            {
+                loadingCategories.Add(systemId);
+                // StateHasChanged();
+
+                try
+                {
+                    var categories = await TopicPageService.GetCategoryNames(systemId);
+                    categoryNames[systemId] = categories;
+                }
+                catch (Exception ex)
+                {
+                    await JSRuntime.InvokeVoidAsync("alert", $"Error loading categories: {ex.Message}");
+                }
+                finally
+                {
+                    loadingCategories.Remove(systemId);
+                    // StateHasChanged();
+                }
+            }
         }
+        for (int i = 0; i < categoryNames[systemId].Count; i++)
+        {
+            var category = categoryNames[systemId][i];
+            if (!expandedCategories.Contains(category.CategoryID))
+            {
+                expandedCategories.Add(category.CategoryID);
+                if (!topicNames.ContainsKey(category.CategoryID))
+                {
+                    loadingTopics.Add(category.CategoryID);
+                    // StateHasChanged();
+
+                    try
+                    {
+                        var topics = await TopicPageService.GetRootTopicNames(category.CategoryID);
+                        topicNames[category.CategoryID] = topics;
+                    }
+                    catch (Exception ex)
+                    {
+                        await JSRuntime.InvokeVoidAsync("alert", $"Error loading topics: {ex.Message}");
+                    }
+                    finally
+                    {
+                        loadingTopics.Remove(category.CategoryID);
+                        // StateHasChanged();
+                    }
+                }
+            }
+            for(int x = 0; x < topicNames[category.CategoryID].Count; x++)
+            {
+                var topic = topicNames[category.CategoryID][x];
+                await ExpandAllChildTopicsAndPages(topic.TopicID);
+                // if (!expandedTopics.Contains(topic.TopicID))
+                // {
+                //     expandedTopics.Add(topic.TopicID);
+                //     if (!childTopicNames.ContainsKey(topic.TopicID) && !pageNames.ContainsKey(topic.TopicID))
+                //     {
+                //         loadingPages.Add(topic.TopicID);
+                //         StateHasChanged();
+
+                //         try
+                //         {
+                //             var children = await TopicPageService.GetChildTopicNames(topic.TopicID);
+                //             var pages = await TopicPageService.GetPageNames(topic.TopicID);
+
+                //             childTopicNames[topic.TopicID] = children;
+                //             pageNames[topic.TopicID] = pages;
+                //         }
+                //         catch (Exception ex)
+                //         {
+                //             await JSRuntime.InvokeVoidAsync("alert", $"Error loading topic data: {ex.Message}");
+                //         }
+                //         finally
+                //         {
+                //             loadingPages.Remove(topic.TopicID);
+                //             StateHasChanged();
+                //         }
+                //     }
+                // }
+            }
+        }
+        StateHasChanged();
     }
 
     private RenderFragment RenderTopic(TopicNameOnly topic, int level) => __builder =>
@@ -496,23 +613,24 @@
 
     private async Task SelectAllChildren(string itemId)
     {
+
         var parts = itemId.Split('-');
         var itemType = parts[0];
         var id = parts[1];
-        await ToggleSystem(id);
-        
+
         switch (itemType)
         {
             case "system":
                 // Select all categories in this system
-                
+                await ToggleSystemAll(id);
+
                 if (categoryNames.ContainsKey(id))
                 {
                     foreach (var category in categoryNames[id])
                     {
                         var categoryId = $"category-{category.CategoryID}";
                         selectedItem.Add(categoryId);
-                        SelectAllChildren(categoryId);
+                        await SelectAllChildren(categoryId);
                     }
                 }
                 break;
@@ -525,7 +643,7 @@
                     {
                         var topicId = $"topic-{topic.TopicID}";
                         selectedItem.Add(topicId);
-                        SelectAllChildren(topicId);
+                        await SelectAllChildren(topicId);
                     }
                 }
                 break;
@@ -546,11 +664,12 @@
                     {
                         var childTopicId = $"topic-{childTopic.TopicID}";
                         selectedItem.Add(childTopicId);
-                        SelectAllChildren(childTopicId);
+                        await SelectAllChildren(childTopicId);
                     }
                 }
                 break;
         }
+        StateHasChanged();
     }
 
     private void DeselectAllChildren(string itemId)
@@ -740,10 +859,10 @@
 
         if (confirmed)
         {
-            var (success, fail) = await TopicPageService.HideBulkPage(selectedItem);
+            var success = await TopicPageService.HideBulkPage(selectedItem);
 
             await JSRuntime.InvokeVoidAsync("alert",
-                $"Hide completed: {success} succeeded, {fail} failed.");
+                $"Hide completed: {success} succeeded out of {selectedItem.Count}");
 
             // Optionally refresh the state or UI here
             //await RefreshData();
@@ -763,12 +882,12 @@
 
         if (confirmed)
         {
-            var (success, fail) = await TopicPageService.DeleteBulkPage(selectedItem);
+            var success = await TopicPageService.DeleteBulkPage(selectedItem);
 
             await JSRuntime.InvokeVoidAsync("alert",
-                $"Hide/Unhide completed: {success} succeeded, {fail} failed.");
+                $"Hide/Unhide completed: {success} succeeded out of {selectedItem.Count}.");
 
-            toggleSelectionMode();
+            toggleSelectionModeDelete();
             await RefreshAllData();
             StateHasChanged();
         }

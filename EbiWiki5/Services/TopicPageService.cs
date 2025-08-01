@@ -1,5 +1,6 @@
 ﻿using EbiWiki5.Data;
 using EbiWiki5.Models.Entities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Internal;
 using Microsoft.Extensions.Logging;
@@ -99,8 +100,10 @@ namespace EbiWiki5.Services
         public async Task<bool> DeletePage(string pageId)
         {
             using var context = _contextFactory.CreateDbContext();
+            await context.Database.ExecuteSqlRawAsync(
+                "EXEC usp_Attachment_deleteByPageID @id = {0}", new SqlParameter("@id", pageId));
             var rowsAffected = await context.Database.ExecuteSqlRawAsync(
-                "EXEC dbo.usp_Pages_delete @id = {0}", pageId);
+                "EXEC dbo.usp_Pages_delete @id = {0}", new SqlParameter("@id", pageId));
 
             if (rowsAffected == 1)
             {
@@ -109,30 +112,46 @@ namespace EbiWiki5.Services
             return false;
         }
 
-        public async Task<bool> DeleteTopic(string topicId)
+        public async Task<(int, bool)> DeleteTopic(string topicId)
         {
             using var context = _contextFactory.CreateDbContext();
             var rowsAffected = await context.Database.ExecuteSqlRawAsync(
-                "EXEC usp_Topic_DeleteByParentTopicID @id", topicId);
+                "EXEC usp_Topic_DeleteByParentTopicID @id", new SqlParameter("@id", topicId));
             rowsAffected += await context.Database.ExecuteSqlRawAsync(
-                "EXEC usp_Topic_delete @id = {0}", topicId);
+                "EXEC usp_Topic_delete @id = {0}", new SqlParameter("@id", topicId));
             if (rowsAffected > 0)
             {
-                return true;
+                return (rowsAffected, true);
             }
-            return false;
+            return (rowsAffected, false);
         }
 
-        //public async Task<bool> DeleteCategory(string categoryId)
-        //{
-        //    using var context = _contextFactory.CreateDbContext();
-        //    var rowsAffected = await context.Database.ExecuteSqlRawAsync(
-        //        "EXEC usp_Topic_DeleteByParentTopicID @id", topicId);
-        //    rowsAffected += await context.Database.ExecuteSqlRawAsync(
-        //        "EXEC usp_Topic_delete @id = {0}", topicId);
-        //}
+        public async Task< bool> DeleteCategory(string categoryId)
+        {
+            using var context = _contextFactory.CreateDbContext();
+            var rowsAffected = await context.Database.ExecuteSqlRawAsync(
+                "EXEC usp_Category_delete @id",
+                new SqlParameter("@id", categoryId));
+            if (rowsAffected > 0)
+            {
+                return (true);
+            }
+            return (false);
+        }
 
-        public async Task<(int, int )> HideBulkPage(HashSet<string> itemIds)
+        public async Task<bool> DeleteSystemType(string systemId)
+        {
+            using var context = _contextFactory.CreateDbContext();
+            var rowsAffected = await context.Database.ExecuteSqlRawAsync(
+                "EXEC usp_SystemType_delete @id", new SqlParameter("@id", systemId)); 
+            if (rowsAffected > 0)
+            {
+                return (true);
+            }
+            return (false);
+        }
+
+        public async Task<int> HideBulkPage(HashSet<string> itemIds)
         {
             int successHiding = 0;
             int failHiding = 0;
@@ -171,49 +190,116 @@ namespace EbiWiki5.Services
                 }
             }
 
-            return (successHiding, failHiding);
+            return successHiding;
         }
 
-        public async Task<(int, int)> DeleteBulkPage(HashSet<string> itemIds)
+        public async Task<int> DeleteBulkPage(HashSet<string> itemIds)
         {
             int successDeleting = 0;
-            int failDeleting = 0;
+            //int failDeleting = 0;
+
+            // Group by type
+            var pages = new List<string>();
+            var topics = new List<string>();
+            var categories = new List<string>();
+            var systems = new List<string>();
 
             foreach (var item in itemIds)
             {
-                var parts = item.Split('-', 2); // limit split to 2 parts
+                var parts = item.Split('-', 2);
                 if (parts.Length != 2)
                 {
                     _logger.LogWarning($"Invalid item format: {item}");
-                    failDeleting++;
+                    //failDeleting++;
                     continue;
                 }
-                _logger.LogWarning($"Item: {item}");
 
                 var type = parts[0].Trim().ToLower();
                 var id = parts[1].Trim();
 
-                try
+                switch (type)
                 {
-                    bool success = false;
-
-                    if (type == "page")
-                    {
-                        success = await DeletePage(id);
-                    }
-
-                    if (success)
-                        successDeleting++;
-                    else
-                        failDeleting++;
-                }
-                catch
-                {
-                    failDeleting++;
+                    case "page":
+                        pages.Add(id);
+                        break;
+                    case "topic":
+                        topics.Add(id);
+                        break;
+                    case "category":
+                        categories.Add(id);
+                        break;
+                    case "system":
+                        systems.Add(id);
+                        break;
+                    default:
+                        _logger.LogWarning($"Unknown item type: {type}");
+                        //failDeleting++;
+                        break;
                 }
             }
 
-            return (successDeleting, failDeleting);
+            // Delete pages first
+            foreach (var id in pages)
+            {
+                try
+                {
+                    var success = await DeletePage(id);
+                    if (success)
+                        successDeleting++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, $"Error deleting page {id}");
+                }
+            }
+
+            // Then topics
+            foreach (var id in topics)
+            {
+                try
+                {
+                    var (count, success) = await DeleteTopic(id);
+                    if (success)
+                        successDeleting += count;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, $"Error deleting topic {id}");
+                    //failDeleting++;
+                }
+            }
+
+            // Then categories
+            foreach (var id in categories)
+            {
+                try
+                {
+                    if (await DeleteCategory(id))
+                        successDeleting++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, $"Error deleting category {id}");
+                    //failDeleting++;
+                }
+            }
+
+            // Then systems
+            foreach (var id in systems)
+            {
+                try
+                {
+                    if (await DeleteSystemType(id))
+                        successDeleting++;
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, $"Error deleting system {id}");
+                    //failDeleting++;
+                }
+            }
+
+            return (successDeleting);
         }
     }
 }
