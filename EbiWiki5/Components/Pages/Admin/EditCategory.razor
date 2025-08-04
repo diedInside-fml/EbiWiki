@@ -1,26 +1,100 @@
-﻿@page "/EditCategory"
+﻿@page "/EditCategory/{CategoryID}"
 @using EbiWiki5.Components.Layout
+@using EbiWiki5.Models.DTOs
+@using EbiWiki5.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
 @layout MainLayout
-<h3>EditCategory</h3>
+@inject ICategoryService CategoryService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+<h3>Edit Category</h3>
 
-<div class="EditCategory">
-    <p>Created By:</p>
-    <p>Created At:</p>
-    <p>Updated By:</p>
-    <p>Last updated:</p>
-</div>
+@if (isLoading)
+{
+    <p>Loading...</p>
+}
+else if (category is null)
+{
+    <p>Category not found.</p>
+}
+else
+{
+    <div class="EditCategory">
+        <p>Created By: @category.createdBy</p>
+        <p>Created At: @category.createdAt</p>
+        <p>Updated By: @category.lastUpdatedBy</p>
+        <p>Last updated: @category.lastUpdatedAt</p>
+
+        <EditForm Model="category" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label class="form-label">Category Name</label>
+                <InputText class="form-control" @bind-Value="category.categoryName" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Category Description</label>
+                <InputTextArea class="form-control" @bind-Value="category.categoryDescription" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <p class="message @messageType">@message</p>
+            }
+        </EditForm>
+
+    </div>
+}
 @code {
     [Parameter]
     public string CategoryID { get; set; }
+    public string message;
+    public string messageType;
 
-    private Category category;
+    private CategoryInformationDTO category;
     private bool isLoading = true;
 
-    protected override void OnInitialized()
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadCategory();
+        isLoading = false;
+    }
+
+    private async Task LoadCategory()
     {
         if (!string.IsNullOrEmpty(CategoryID))
         {
-            
+            category = await CategoryService.GetCategory(CategoryID);
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        string userID = "Unknown";
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            userID = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        }
+
+        category.lastUpdatedBy = userID;
+
+        bool updated = await CategoryService.UpdateCategory(category);
+        
+        if (updated)
+        {
+            message = "Category updated successfully.";
+            messageType = "success";
+        }
+        else
+        {
+            message = "Failed to update category.";
+            messageType = "error";
         }
     }
 }

@@ -15,7 +15,7 @@ public class Category
     [ForeignKey("createdBy")]
     public Users createdByUser { get; set; }
 
-    public DateTime lastUpdpatedAt { get; set; }
+    public DateTime lastUpdatedAt { get; set; }
 
     public string lastUpdatedBy { get; set; }
     [ForeignKey("lastUpdatedBy")]

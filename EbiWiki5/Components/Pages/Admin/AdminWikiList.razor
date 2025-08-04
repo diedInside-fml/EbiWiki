@@ -11,6 +11,7 @@
 @inject ICategoryService CategoryService
 @inject ITopicService TopicService
 @inject IPageService PageService
+@inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
 
 <h3>Wiki Navigation</h3> 
@@ -140,7 +141,7 @@
                                     {
                                         <div class="page-actions">
                                             @* to not bubble up the click with the click event of parent div wont collapse or expand*@
-                                            <button class="btn-action edit" title="Edit Category" @onclick:stopPropagation>
+                                            <button class="btn-action edit" title="Edit Category" @onclick:stopPropagation @onclick="() => EditCategory(category.CategoryID)">
                                                 Edit Category<i class="fas fa-edit"></i>
                                             </button>
                                         </div>
@@ -940,5 +941,10 @@
         {
             await JSRuntime.InvokeVoidAsync("alert", $"Error refreshing data: {ex.Message}");
         }
+    }
+
+    private void EditCategory(string CategoryID)
+    {
+        Navigation.NavigateTo($"/EditCategory/{CategoryID}");
     }
 }

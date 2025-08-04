@@ -55,7 +55,8 @@ public class CustomAuthStateProvider : AuthenticationStateProvider
             var claimsIdentity = new ClaimsIdentity(
                 [
                 new Claim(ClaimTypes.Name, username),
-                new Claim(ClaimTypes.Role, "admin")
+                new Claim(ClaimTypes.Role, "admin"),
+                new Claim(ClaimTypes.NameIdentifier, user.userID)
                 ]);
 
             // generate a JWT token based on the claims
