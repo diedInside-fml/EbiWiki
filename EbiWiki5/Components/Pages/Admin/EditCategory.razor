@@ -1,0 +1,26 @@
+﻿@page "/EditCategory"
+@using EbiWiki5.Components.Layout
+@layout MainLayout
+<h3>EditCategory</h3>
+
+<div class="EditCategory">
+    <p>Created By:</p>
+    <p>Created At:</p>
+    <p>Updated By:</p>
+    <p>Last updated:</p>
+</div>
+@code {
+    [Parameter]
+    public string CategoryID { get; set; }
+
+    private Category category;
+    private bool isLoading = true;
+
+    protected override void OnInitialized()
+    {
+        if (!string.IsNullOrEmpty(CategoryID))
+        {
+            
+        }
+    }
+}

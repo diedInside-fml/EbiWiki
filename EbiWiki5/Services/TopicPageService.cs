@@ -12,11 +12,17 @@ namespace EbiWiki5.Services
     {
         private readonly IDbContextFactory<AppDbContext> _contextFactory;
         private readonly ILogger<TopicPageService> _logger;
+        private readonly IPageService _pageService;
+        private readonly ITopicService _topicService;
+        private readonly ICategoryService _categoryService;
 
-        public TopicPageService(IDbContextFactory<AppDbContext> contextFactory, ILogger<TopicPageService> logger)
+        public TopicPageService(IDbContextFactory<AppDbContext> contextFactory, ILogger<TopicPageService> logger, IPageService pageService, ITopicService topicService, ICategoryService categoryService)
         {
             _contextFactory = contextFactory;
             _logger = logger;
+            _pageService = pageService;
+            _topicService = topicService;
+            _categoryService = categoryService;
         }
 
         // Load only system names - minimal query
@@ -37,109 +43,6 @@ namespace EbiWiki5.Services
             }).ToList();
         }
 
-        // Load only category names for a system
-        public async Task<List<CategoryNameOnly>> GetCategoryNames(string systemId)
-        {
-            using var context = _contextFactory.CreateDbContext();
-
-            var result = await context
-                .Database
-                .SqlQueryRaw<CategoryNameOnly>(
-                    "EXEC usp_Category_getBySystemId @p0", systemId
-                )
-                .ToListAsync();
-
-            return result;
-        }
-
-        // Load only root topic names for a category
-        public async Task<List<TopicNameOnly>> GetRootTopicNames(string categoryId)
-        {
-            using var context = _contextFactory.CreateDbContext();
-
-            return await context.Database
-                .SqlQueryRaw<TopicNameOnly>(
-                    "EXEC usp_Topic_GetRootTopicNames @p0", categoryId)
-                .ToListAsync();
-        }
-
-        // Load only child topic names for a parent topic
-        public async Task<List<TopicNameOnly>> GetChildTopicNames(string parentTopicId)
-        {
-            using var context = _contextFactory.CreateDbContext();
-            return await context.Database
-                .SqlQueryRaw<TopicNameOnly>(
-                    "EXEC usp_Topic_GetChildTopicNames @p0", parentTopicId)
-                .ToListAsync();
-        }
-
-        // Load only page names for a topic
-        public async Task<List<PageNameOnly>> GetPageNames(string topicId)
-        {
-            using var context = _contextFactory.CreateDbContext();
-            return await context.Database
-                .SqlQueryRaw<PageNameOnly>(
-                    "EXEC usp_Page_GetPageNamesByTopic @p0", topicId)
-                .ToListAsync();
-        }
-
-        // Existing methods for actions
-        public async Task<bool> HidePage(string pageId)
-        {
-            using var context = _contextFactory.CreateDbContext();
-            var rowsAffected = await context.Database.ExecuteSqlRawAsync(
-            "EXEC dbo.usp_Pages_HidePage @PageID = {0}", pageId);
-
-            if(rowsAffected == 1)
-            {
-                return true;
-            }
-            return false;
-        }
-
-        public async Task<bool> DeletePage(string pageId)
-        {
-            using var context = _contextFactory.CreateDbContext();
-            await context.Database.ExecuteSqlRawAsync(
-                "EXEC usp_Attachment_deleteByPageID @id = {0}", new SqlParameter("@id", pageId));
-            var rowsAffected = await context.Database.ExecuteSqlRawAsync(
-                "EXEC dbo.usp_Pages_delete @id = {0}", new SqlParameter("@id", pageId));
-
-            if (rowsAffected == 1)
-            {
-                return true;
-            }
-            return false;
-        }
-
-        public async Task<(int, bool)> DeleteTopic(string topicId)
-        {
-            var rowsAffected = 0;
-            using var context = _contextFactory.CreateDbContext();
-            await context.Database.ExecuteSqlRawAsync(
-                "EXEC usp_Topic_RemoveParentTopicID @id", new SqlParameter("@id", topicId));
-            rowsAffected += await context.Database.ExecuteSqlRawAsync(
-                "EXEC usp_Topic_delete @id = {0}", new SqlParameter("@id", topicId));
-            if (rowsAffected > 0)
-            {
-                return (rowsAffected, true);
-            }
-            return (rowsAffected, false);
-        }
-
-        public async Task< bool> DeleteCategory(string categoryId)
-        {
-            using var context = _contextFactory.CreateDbContext();
-            var rowsAffected = await context.Database.ExecuteSqlRawAsync(
-                "EXEC usp_Category_delete @id",
-                new SqlParameter("@id", categoryId));
-            if (rowsAffected > 0)
-            {
-                return (true);
-            }
-            return (false);
-        }
-
         public async Task<bool> DeleteSystemType(string systemId)
         {
             using var context = _contextFactory.CreateDbContext();
@@ -150,48 +53,6 @@ namespace EbiWiki5.Services
                 return (true);
             }
             return (false);
-        }
-
-        public async Task<int> HideBulkPage(HashSet<string> itemIds)
-        {
-            int successHiding = 0;
-            int failHiding = 0;
-
-            foreach (var item in itemIds)
-            {
-                var parts = item.Split('-', 2); // limit split to 2 parts
-                if (parts.Length != 2)
-                {
-                    _logger.LogWarning($"Invalid item format: {item}");
-                    failHiding++;
-                    continue;
-                }
-                _logger.LogWarning($"Item: {item}");
-
-                var type = parts[0].Trim().ToLower();
-                var id = parts[1].Trim();
-
-                try
-                {
-                    bool success = false;
-
-                    if (type == "page") 
-                    {
-                        success = await HidePage(id);
-                    }
-
-                    if (success)
-                        successHiding++;
-                    else
-                        failHiding++;
-                }
-                catch
-                {
-                    failHiding++;
-                }
-            }
-
-            return successHiding;
         }
 
         public async Task<int> DeleteBulkPage(HashSet<string> itemIds)
@@ -244,7 +105,7 @@ namespace EbiWiki5.Services
             {
                 try
                 {
-                    var success = await DeletePage(id);
+                    var success = await _pageService.DeletePage(id);
                     if (success)
                         successDeleting++;
                 }
@@ -259,7 +120,7 @@ namespace EbiWiki5.Services
             {
                 try
                 {
-                    var (count, success) = await DeleteTopic(id);
+                    var (count, success) = await _topicService.DeleteTopic(id);
                     if (success)
                         successDeleting += count;
                 }
@@ -275,7 +136,7 @@ namespace EbiWiki5.Services
             {
                 try
                 {
-                    if (await DeleteCategory(id))
+                    if (await _categoryService.DeleteCategory(id))
                         successDeleting++;
                 }
                 catch (Exception ex)

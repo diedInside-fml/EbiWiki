@@ -8,6 +8,9 @@
 @using static EbiWiki5.Models.DTOs.SystemManualNameOnly
 
 @inject ITopicPageService TopicPageService
+@inject ICategoryService CategoryService
+@inject ITopicService TopicService
+@inject IPageService PageService
 @inject IJSRuntime JSRuntime
 
 <h3>Wiki Navigation</h3> 
@@ -108,12 +111,6 @@
                             <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
                                 <i class="fas fa-edit"></i>
                             </button>
-                            <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
-                                <i class="fas fa-eye-slash"></i>
-                            </button>
-                            <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
-                                <i class="fas fa-trash"></i>
-                            </button>
                         </div>
                     }
                 </div>
@@ -143,14 +140,8 @@
                                     {
                                         <div class="page-actions">
                                             @* to not bubble up the click with the click event of parent div wont collapse or expand*@
-                                            <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
-                                                <i class="fas fa-edit"></i>
-                                            </button>
-                                            <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
-                                                <i class="fas fa-eye-slash"></i>
-                                            </button>
-                                            <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
-                                                <i class="fas fa-trash"></i>
+                                            <button class="btn-action edit" title="Edit Category" @onclick:stopPropagation>
+                                                Edit Category<i class="fas fa-edit"></i>
                                             </button>
                                         </div>
                                     }
@@ -238,7 +229,7 @@
                 
                 try
                 {
-                    var categories = await TopicPageService.GetCategoryNames(systemId);
+                    var categories = await CategoryService.GetCategoryNames(systemId);
                     categoryNames[systemId] = categories;
                 }
                 catch (Exception ex)
@@ -272,7 +263,7 @@
                 
                 try
                 {
-                    var topics = await TopicPageService.GetRootTopicNames(categoryId);
+                    var topics = await TopicService.GetRootTopicNames(categoryId);
                     topicNames[categoryId] = topics;
                 }
                 catch (Exception ex)
@@ -306,8 +297,8 @@
 
                 try
                 {
-                    var children = await TopicPageService.GetChildTopicNames(topicId);
-                    var pages = await TopicPageService.GetPageNames(topicId);
+                    var children = await TopicService.GetChildTopicNames(topicId);
+                    var pages = await PageService.GetPageNames(topicId);
 
                     childTopicNames[topicId] = children;
                     pageNames[topicId] = pages;
@@ -337,8 +328,8 @@
 
             try
             {
-                var children = await TopicPageService.GetChildTopicNames(topicId);
-                var pages = await TopicPageService.GetPageNames(topicId);
+                var children = await TopicService.GetChildTopicNames(topicId);
+                var pages = await PageService.GetPageNames(topicId);
 
                 childTopicNames[topicId] = children;
                 pageNames[topicId] = pages;
@@ -376,7 +367,7 @@
 
                 try
                 {
-                    var categories = await TopicPageService.GetCategoryNames(systemId);
+                    var categories = await CategoryService.GetCategoryNames(systemId);
                     categoryNames[systemId] = categories;
                 }
                 catch (Exception ex)
@@ -403,7 +394,7 @@
 
                     try
                     {
-                        var topics = await TopicPageService.GetRootTopicNames(category.CategoryID);
+                        var topics = await TopicService.GetRootTopicNames(category.CategoryID);
                         topicNames[category.CategoryID] = topics;
                     }
                     catch (Exception ex)
@@ -490,12 +481,6 @@
                         <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
                             <i class="fas fa-edit"></i>
                         </button>
-                        <button class="btn-action hide" title="Hide Page" @onclick:stopPropagation>
-                            <i class="fas fa-eye-slash"></i>
-                        </button>
-                        <button class="btn-action delete" title="Delete Page" @onclick:stopPropagation>
-                            <i class="fas fa-trash"></i>
-                        </button>
                     </div>
                 }
                 @if (loadingPages.Contains(topic.TopicID))
@@ -535,12 +520,6 @@
                                             
                                             <button class="btn-action edit" @onclick="() => EditPage(pages.PageID)" title="Edit Page">
                                                 <i class="fas fa-edit"></i>
-                                            </button>
-                                            <button class="btn-action hide" @onclick="() => HidePage(pages.PageID, topic.TopicID)" title="Hide Page">
-                                                <i class="fas fa-eye-slash"></i>
-                                            </button>
-                                            <button class="btn-action delete" @onclick="() => DeletePage(pages.PageID, topic.TopicID)" title="Delete Page">
-                                                <i class="fas fa-trash"></i>
                                             </button>
                                         </div>
                                     }
@@ -832,14 +811,14 @@
 
         try
         {
-            var success = await TopicPageService.HidePage(pageId);
+            var success = await PageService.HidePage(pageId);
             if (!success)
             {
                 await JSRuntime.InvokeVoidAsync("alert", "Failed to hide the page.");
             }
             else
             {
-                pageNames[topicId] = await TopicPageService.GetPageNames(topicId);
+                pageNames[topicId] = await PageService.GetPageNames(topicId);
                 StateHasChanged();
             }
         }
@@ -859,7 +838,7 @@
 
         if (confirmed)
         {
-            var success = await TopicPageService.HideBulkPage(selectedItem);
+            var success = await PageService.HideBulkPage(selectedItem);
 
             await JSRuntime.InvokeVoidAsync("alert",
                 $"Hide completed: {success} succeeded out of {selectedItem.Count}");
@@ -898,7 +877,7 @@
         var confirmed = await JSRuntime.InvokeAsync<bool>("confirm", "Are you sure you want to delete this page? This action cannot be undone.");
         if (confirmed)
         {
-            var success = await TopicPageService.DeletePage(pageId);
+            var success = await PageService.DeletePage(pageId);
             if (!success)
             {
                 await JSRuntime.InvokeVoidAsync("alert", "Failed to delete the page");
@@ -906,7 +885,7 @@
             else
             {
                 // Refresh the page names for this topic
-                pageNames[topicId] = await TopicPageService.GetPageNames(topicId);
+                pageNames[topicId] = await PageService.GetPageNames(topicId);
                 StateHasChanged();
             }
         }
@@ -932,7 +911,7 @@
             var systemsToReload = expandedSystems.ToList();
             foreach (var systemId in systemsToReload)
             {
-                var categories = await TopicPageService.GetCategoryNames(systemId);
+                var categories = await CategoryService.GetCategoryNames(systemId);
                 categoryNames[systemId] = categories;
             }
 
@@ -940,7 +919,7 @@
             var categoriesToReload = expandedCategories.ToList();
             foreach (var categoryId in categoriesToReload)
             {
-                var topics = await TopicPageService.GetRootTopicNames(categoryId);
+                var topics = await TopicService.GetRootTopicNames(categoryId);
                 topicNames[categoryId] = topics;
             }
 
@@ -948,8 +927,8 @@
             var topicsToReload = expandedTopics.ToList();
             foreach (var topicId in topicsToReload)
             {
-                var children = await TopicPageService.GetChildTopicNames(topicId);
-                var pages = await TopicPageService.GetPageNames(topicId);
+                var children = await TopicService.GetChildTopicNames(topicId);
+                var pages = await PageService.GetPageNames(topicId);
 
                 childTopicNames[topicId] = children;
                 pageNames[topicId] = pages;

@@ -5,6 +5,9 @@
 @using Microsoft.EntityFrameworkCore
 @using static EbiWiki5.Models.DTOs.SystemManualNameOnly
 @inject ITopicPageService TopicPageService
+@inject ICategoryService CategoryService
+@inject ITopicService TopicService
+@inject IPageService PageService
 @inject NavigationManager Navigation
 
 <div class="nav-menu">
@@ -321,7 +324,7 @@
                 
                 try
                 {
-                    var categories = await TopicPageService.GetCategoryNames(systemId);
+                    var categories = await CategoryService.GetCategoryNames(systemId);
                     categoryNames[systemId] = categories;
                 }
                 catch (Exception ex)
@@ -355,7 +358,7 @@
                 
                 try
                 {
-                    var topics = await TopicPageService.GetRootTopicNames(categoryId);
+                    var topics = await TopicService.GetRootTopicNames(categoryId);
                     topicNames[categoryId] = topics;
                 }
                 catch (Exception ex)
@@ -389,8 +392,8 @@
                 
                 try
                 {
-                    var children = await TopicPageService.GetChildTopicNames(topicId);
-                    var pages = await TopicPageService.GetPageNames(topicId);
+                    var children = await TopicService.GetChildTopicNames(topicId);
+                    var pages = await PageService.GetPageNames(topicId);
                     
                     childTopicNames[topicId] = children;
                     pageNames[topicId] = pages;
