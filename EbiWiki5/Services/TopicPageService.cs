@@ -114,9 +114,10 @@ namespace EbiWiki5.Services
 
         public async Task<(int, bool)> DeleteTopic(string topicId)
         {
+            var rowsAffected = 0;
             using var context = _contextFactory.CreateDbContext();
-            var rowsAffected = await context.Database.ExecuteSqlRawAsync(
-                "EXEC usp_Topic_DeleteByParentTopicID @id", new SqlParameter("@id", topicId));
+            await context.Database.ExecuteSqlRawAsync(
+                "EXEC usp_Topic_RemoveParentTopicID @id", new SqlParameter("@id", topicId));
             rowsAffected += await context.Database.ExecuteSqlRawAsync(
                 "EXEC usp_Topic_delete @id = {0}", new SqlParameter("@id", topicId));
             if (rowsAffected > 0)
