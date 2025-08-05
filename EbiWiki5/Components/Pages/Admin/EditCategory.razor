@@ -1,6 +1,7 @@
 ﻿@page "/EditCategory/{CategoryID}"
 @using EbiWiki5.Components.Layout
 @using EbiWiki5.Models.DTOs
+@using EbiWiki5.Models.ViewModels
 @using EbiWiki5.Services
 @using Microsoft.AspNetCore.Components.Authorization
 @using System.Security.Claims
@@ -13,47 +14,51 @@
 {
     <p>Loading...</p>
 }
-else if (category is null)
+else if (categoryVM is null)
 {
     <p>Category not found.</p>
 }
 else
 {
     <div class="EditCategory">
-        <p>Created By: @category.createdBy</p>
-        <p>Created At: @category.createdAt</p>
-        <p>Updated By: @category.lastUpdatedBy</p>
-        <p>Last updated: @category.lastUpdatedAt</p>
+        <p>Created By: @categoryVM.CreatedBy</p>
+        <p>Created At: @categoryVM.CreatedAt</p>
+        <p>Updated By: @categoryVM.LastUpdatedBy</p>
+        <p>Last updated: @categoryVM.LastUpdatedAt</p>
 
-        <EditForm Model="category" OnValidSubmit="HandleValidSubmit">
+        <EditForm Model="categoryVM" OnValidSubmit="HandleValidSubmit">
             <DataAnnotationsValidator />
             <ValidationSummary />
 
             <div class="mb-3">
                 <label class="form-label">Category Name</label>
-                <InputText class="form-control" @bind-Value="category.categoryName" />
+                <InputText class="form-control" @bind-Value="categoryVM.CategoryName" />
+                <ValidationMessage For="@(() => categoryVM.CategoryName)" />
             </div>
 
             <div class="mb-3">
                 <label class="form-label">Category Description</label>
-                <InputTextArea class="form-control" @bind-Value="category.categoryDescription" />
+                <InputTextArea class="form-control" @bind-Value="categoryVM.CategoryDescription" />
+                <ValidationMessage For="@(() => categoryVM.CategoryDescription)" />
             </div>
 
             <button type="submit" class="btn btn-primary">Save Changes</button>
+
             @if (!string.IsNullOrEmpty(message))
             {
                 <p class="message @messageType">@message</p>
             }
         </EditForm>
-
     </div>
 }
 @code {
     [Parameter]
     public string CategoryID { get; set; }
+
     public string message;
     public string messageType;
 
+    private CategoryViewModel categoryVM;
     private CategoryInformationDTO category;
     private bool isLoading = true;
 
@@ -68,24 +73,38 @@ else
         if (!string.IsNullOrEmpty(CategoryID))
         {
             category = await CategoryService.GetCategory(CategoryID);
+            if (category != null)
+            {
+                categoryVM = new CategoryViewModel
+                {
+                    CategoryID = category.categoryID,
+                    CategoryName = category.categoryName,
+                    CategoryDescription = category.categoryDescription,
+                    CreatedBy = category.createdBy,
+                    CreatedAt = category.createdAt,
+                    LastUpdatedBy = category.lastUpdatedBy,
+                    LastUpdatedAt = category.lastUpdatedAt
+                };
+            }
         }
     }
 
     private async Task HandleValidSubmit()
     {
-        string userID = "Unknown";
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
         var user = authState.User;
+        string userID = user.Identity?.IsAuthenticated == true
+            ? user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+            : "Unknown";
 
-        if (user.Identity?.IsAuthenticated == true)
-        {
-            userID = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
-        }
-
+        // Update the original DTO with data from the ViewModel
+        category.categoryName = categoryVM.CategoryName;
+        category.categoryDescription = categoryVM.CategoryDescription;
         category.lastUpdatedBy = userID;
+        category.lastUpdatedAt = DateTime.Now;
 
         bool updated = await CategoryService.UpdateCategory(category);
-        
+
         if (updated)
         {
             message = "Category updated successfully.";

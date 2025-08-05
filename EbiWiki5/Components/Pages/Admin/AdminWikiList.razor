@@ -107,12 +107,12 @@
                     }
                     @if (!isSelectionMode && !isSelectionModeDelete)
                     {
-                        <div class="page-actions">
-                            @* to not bubble up the click with the click event of parent div wont collapse or expand*@
+                        @* <div class="page-actions">
+                            to not bubble up the click with the click event of parent div wont collapse or expand
                             <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
                                 <i class="fas fa-edit"></i>
                             </button>
-                        </div>
+                        </div> *@
                     }
                 </div>
                 
@@ -142,7 +142,7 @@
                                         <div class="page-actions">
                                             @* to not bubble up the click with the click event of parent div wont collapse or expand*@
                                             <button class="btn-action edit" title="Edit Category" @onclick:stopPropagation @onclick="() => EditCategory(category.CategoryID)">
-                                                Edit Category<i class="fas fa-edit"></i>
+                                                Edit Category <i class="fas fa-edit"></i>
                                             </button>
                                         </div>
                                     }
@@ -479,8 +479,8 @@
                 {
                     <div class="page-actions" style="margin-right: 12px">
                         @* to not bubble up the click with the click event of parent div wont collapse or expand*@
-                        <button class="btn-action edit" title="Edit Page" @onclick:stopPropagation>
-                            <i class="fas fa-edit"></i>
+                        <button class="btn-action edit" title="Edit Topic" @onclick:stopPropagation @onclick="() => EditTopic(topic.TopicID)">
+                            Edit Topic<i class="fas fa-edit"></i>
                         </button>
                     </div>
                 }
@@ -946,5 +946,10 @@
     private void EditCategory(string CategoryID)
     {
         Navigation.NavigateTo($"/EditCategory/{CategoryID}");
+    }
+
+    private void EditTopic(string TopicID)
+    {
+        Navigation.NavigateTo($"/EditTopic/{TopicID}");
     }
 }

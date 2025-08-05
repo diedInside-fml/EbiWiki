@@ -1,0 +1,121 @@
+﻿@page "/EditTopic/{TopicID}"
+@using EbiWiki5.Components.Layout
+@using EbiWiki5.Models.DTOs
+@using EbiWiki5.Models.ViewModels
+@using EbiWiki5.Services
+@using Microsoft.AspNetCore.Components.Authorization
+@using System.Security.Claims
+@layout MainLayout
+@inject ITopicService topicService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+<h3>Edit Category</h3>
+
+@if (isLoading)
+{
+    <p>Loading...</p>
+}
+else if (topicVM is null)
+{
+    <p>Topic not found.</p>
+}
+else
+{
+    <div class="EditTopic">
+        <p>Created By: @topicVM.CreatedBy</p>
+        <p>Created At: @topicVM.CreatedAt</p>
+        <p>Updated By: @topicVM.LastUpdatedBy</p>
+        <p>Last updated: @topicVM.LastUpdatedAt</p>
+
+        <EditForm Model="topicVM" OnValidSubmit="HandleValidSubmit">
+            <DataAnnotationsValidator />
+            <ValidationSummary />
+
+            <div class="mb-3">
+                <label class="form-label">Topic Name</label>
+                <InputText class="form-control" @bind-Value="topicVM.TopicName" />
+                <ValidationMessage For="@(() => topicVM.TopicName)" />
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Topic Description</label>
+                <InputTextArea class="form-control" @bind-Value="topicVM.TopicDescription" />
+                <ValidationMessage For="@(() => topicVM.TopicDescription)" />
+            </div>
+
+            <button type="submit" class="btn btn-primary">Save Changes</button>
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <p class="message @messageType">@message</p>
+            }
+        </EditForm>
+    </div>
+}
+@code {
+    [Parameter]
+    public string TopicID { get; set; }
+    public string message;
+    public string messageType;
+
+    private TopicViewModel topicVM;
+    private TopicInformationDTO topic;
+    private bool isLoading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadTopic();
+        isLoading = false;
+    }
+
+    private async Task LoadTopic()
+    {
+        if (!string.IsNullOrEmpty(TopicID))
+        {
+            topic = await topicService.GetTopic(TopicID);
+
+            if (topic != null)
+            {
+                topicVM = new TopicViewModel
+                {
+                    TopicID = topic.topicID,
+                    TopicName = topic.topicName,
+                    TopicDescription = topic.topicDescription,
+                    CreatedBy = topic.createdBy,
+                    CreatedAt = topic.createdAt,
+                    LastUpdatedBy = topic.lastUpdatedBy,
+                    LastUpdatedAt = topic.lastUpdatedAt
+                };
+            }
+        }
+    }
+
+    private async Task HandleValidSubmit()
+    {
+        string userID = "Unknown";
+        var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var user = authState.User;
+
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            userID = user.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        }
+
+        topic.topicName = topicVM.TopicName;
+        topic.topicDescription = topicVM.TopicDescription;
+        topic.lastUpdatedBy = userID;
+        topic.lastUpdatedAt = DateTime.Now;
+
+        bool updated = await topicService.UpdateTopic(topic); // Make sure this method exists in your service
+
+        if (updated)
+        {
+            message = "Topic updated successfully.";
+            messageType = "success";
+        }
+        else
+        {
+            message = "Failed to update topic.";
+            messageType = "error";
+        }
+    }
+}

@@ -1,4 +1,5 @@
 ﻿using EbiWiki5.Data;
+using EbiWiki5.Models.DTOs;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using static EbiWiki5.Models.DTOs.SystemManualNameOnly;
@@ -14,6 +15,20 @@ namespace EbiWiki5.Services
         {
             _contextFactory = contextFactory;
             _logger = logger;
+        }
+
+        public async Task<TopicInformationDTO> GetTopic(string topicId)
+        {
+            using var context = _contextFactory.CreateDbContext();
+
+            var result = context
+                .Database
+                .SqlQueryRaw<TopicInformationDTO>(
+                "EXEC usp_Topic_getone @id", new SqlParameter("@id", topicId)
+                )
+                .AsEnumerable()
+                .FirstOrDefault();
+            return result;
         }
 
         // Load only root topic names for a category
@@ -54,6 +69,20 @@ namespace EbiWiki5.Services
                 return (rowsAffected, true);
             }
             return (rowsAffected, false);
+        }
+
+        public async Task<bool> UpdateTopic(TopicInformationDTO topic)
+        {
+            using var context = _contextFactory.CreateDbContext();
+            var result = await context.Database.ExecuteSqlRawAsync(
+                "EXEC usp_Topic_UpdateTopic @id, @name, @desc, @updatedBy",
+                new SqlParameter("@id", topic.topicID),
+                new SqlParameter("@name", topic.topicName),
+                new SqlParameter("@desc", topic.topicDescription),
+                new SqlParameter("@updatedBy", topic.lastUpdatedBy)
+            );
+
+            return result > 0;
         }
     }
 }
