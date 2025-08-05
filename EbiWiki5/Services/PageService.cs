@@ -2,6 +2,8 @@
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Internal;
+using EbiWiki5.Models.DTOs.Pages;
+using System.Data;
 using static EbiWiki5.Models.DTOs.SystemManualNameOnly;
 
 namespace EbiWiki5.Services
@@ -10,11 +12,13 @@ namespace EbiWiki5.Services
     {
         private readonly IDbContextFactory<AppDbContext> _contextFactory;
         private readonly ILogger<PageService> _logger;
+        private readonly AppDbContext _context;
 
-        public PageService(IDbContextFactory<AppDbContext> contextFactory, ILogger<PageService> logger)
+        public PageService(IDbContextFactory<AppDbContext> contextFactory, ILogger<PageService> logger, AppDbContext context)
         {
             _contextFactory = contextFactory;
             _logger = logger;
+            _context = context;
         }
 
         // Load only page names for a topic
@@ -104,6 +108,99 @@ namespace EbiWiki5.Services
             }
 
             return successHiding;
+        }
+
+        public async Task<string?> SaveNewPageAsync(CreateNewPageDTO dto)
+        {
+            using var cmd = await _context.CreateStoredProcedureCommandAsync("usp_Pages_save");
+
+            cmd.Parameters.AddWithValue("@PageID", DBNull.Value);
+            cmd.Parameters.AddWithValue("@TopicID", dto.TopicID);
+            cmd.Parameters.AddWithValue("@Content", dto.Content);
+            cmd.Parameters.AddWithValue("@Version", DBNull.Value);
+            cmd.Parameters.AddWithValue("@CreatedBy", dto.CreatedBy);
+            cmd.Parameters.AddWithValue("@LastUpdatedBy", dto.CreatedBy);
+            cmd.Parameters.AddWithValue("@IsActive", true);
+            cmd.Parameters.AddWithValue("@IsHidden", false);
+            cmd.Parameters.AddWithValue("@new", true);
+
+            var newIdParam = new SqlParameter("@new_id", SqlDbType.Char, 15)
+            {
+                Direction = ParameterDirection.Output
+            };
+            cmd.Parameters.Add(newIdParam);
+
+            await cmd.ExecuteNonQueryAsync();
+            return newIdParam.Value?.ToString();
+        }
+
+        public async Task<string?> UpdateEditedPageAsync(EditPageDTO dto)
+        {
+            using var cmd = await _context.CreateStoredProcedureCommandAsync("usp_Pages_save");
+
+            cmd.Parameters.AddWithValue("@PageID", dto.PageID);
+            cmd.Parameters.AddWithValue("@TopicID", dto.TopicID);
+            cmd.Parameters.AddWithValue("@Content", dto.Content);
+            cmd.Parameters.AddWithValue("@Version", DBNull.Value);
+            cmd.Parameters.AddWithValue("@CreatedBy", DBNull.Value);
+            cmd.Parameters.AddWithValue("@LastUpdatedBy", dto.LastUpdateBy);
+            cmd.Parameters.AddWithValue("@IsActive", dto.isActive);
+            cmd.Parameters.AddWithValue("@IsHidden", dto.isHidden);
+            cmd.Parameters.AddWithValue("@new", 0);
+
+            var newIdParam = new SqlParameter("@new_id", SqlDbType.Char, 15)
+            {
+                Direction = ParameterDirection.Output
+            };
+            cmd.Parameters.Add(newIdParam);
+
+            await cmd.ExecuteNonQueryAsync();
+            return newIdParam.Value?.ToString();
+        }
+
+        public async Task<PageDTO?> GetPageByIdAsync(string id)
+        {
+            using var cmd = await _context.CreateStoredProcedureCommandAsync("usp_Pages_getone");
+            cmd.Parameters.AddWithValue("@id", id);
+
+            using var reader = await cmd.ExecuteReaderAsync();
+
+            if (await reader.ReadAsync())
+            {
+                return new PageDTO
+                {
+                    PageID = reader["pageID"]?.ToString() ?? string.Empty,
+                    TopicID = reader["topicID"]?.ToString() ?? string.Empty,
+                    Content = reader["content"]?.ToString() ?? string.Empty,
+                    Version = reader["version"]?.ToString() ?? string.Empty,
+                    CreatedAt = reader["createdAt"] != DBNull.Value ? Convert.ToDateTime(reader["createdAt"]) : default,
+                    CreatedBy = reader["createdBy"]?.ToString() ?? string.Empty,
+                    LastUpdatedAt = reader["lastUpdatedAt"] != DBNull.Value ? Convert.ToDateTime(reader["lastUpdatedAt"]) : default,
+                    LastUpdatedBy = reader["lastUpdatedBy"]?.ToString() ?? string.Empty,
+                    IsActive = reader["isActive"] != DBNull.Value && Convert.ToBoolean(reader["isActive"]),
+                    IsHidden = reader["isHidden"] != DBNull.Value && Convert.ToBoolean(reader["isHidden"])
+                };
+
+            }
+
+            return null;
+        }
+
+        public async Task<string?> UpdatePageVersionAsync(string id, string version)
+        {
+            using var cmd = await _context.CreateStoredProcedureCommandAsync("usp_Pages_UpdateVersionByID");
+
+            cmd.Parameters.AddWithValue("@id", id);
+            cmd.Parameters.AddWithValue("@Version", version);
+
+            var updatedPageVersion = new SqlParameter("@updated_page_version", SqlDbType.VarChar, 50)
+            {
+                Direction = ParameterDirection.Output
+            };
+            cmd.Parameters.Add(updatedPageVersion);
+
+            await cmd.ExecuteNonQueryAsync();
+            return updatedPageVersion.Value?.ToString();
         }
     }
 }

@@ -1,0 +1,116 @@
+﻿@page "/pageVersion"
+
+<!-- Header Section -->
+<header class="header">
+    <button class="back-button" @onclick="GoBack">
+        <i class="fa-solid fa-arrow-left"></i>
+    </button>
+
+    <span class="version-name">
+        @((selectedVersion is not null) ? (MarkupString)selectedVersion.Version : (MarkupString)string.Empty)
+    </span>
+
+    <button class="reload-button" @onclick="ShowReloadConfirmation">
+        Load this version
+    </button>
+</header>
+
+<!-- Main Content Area -->
+<div class="content-area">
+    <div class="left-column">
+        <div class="content-text">
+            <span>
+                @((selectedVersion is not null) ? (MarkupString)selectedVersion.Content : (MarkupString)string.Empty)
+            </span>
+        </div>
+    </div>
+
+    <div class="right-column">
+
+        <div class="version-list">
+            @if (versions.Count == 0)
+            {
+                <div class="no-versions">
+                    <p>No versions available.</p>
+                </div>
+            }
+            else
+            {
+                <h4>Version History</h4>
+                @foreach (var group in groupedVersions)
+                {
+                    <h5 class="month-header">@group.Key</h5>
+
+                    @foreach (var version in group.Value)
+                    {
+                        <div class="version-box
+                                                    @(version.IsCurrent ? "current" : "")
+                                                    @(selectedVersion == version ? "selected" : "")"
+                             @onclick="@(() => OnVersionClick(version))">
+                            <h3 class="version-number">
+                                @if (editingVersionId == version.VersionID)
+                                {
+                                    <input @bind="editableVersionText"
+                                           @bind:event="oninput"
+                                           @onkeydown="(e => HandleVersionEditKey(e, version))"
+                                           @onblur="() => FinalizeVersionEdit(version)"
+                                           class="editable-version-input" />
+                                }
+                                else
+                                {
+                                    <span @onclick="() => StartEditing(version)" style="cursor: pointer;">
+                                        @version.Version
+                                    </span>
+                                }
+                            </h3>
+
+                            <span class="version-datetime">@version.CreatedAt.ToString("MMMM dd, h:mm tt")</span>
+
+                            @if (version.IsCurrent)
+                            {
+                                <div class="current-label">Current version</div>
+                            }
+
+                            <div class="version-details">
+                                <div class="version-creator">
+                                    <div class="creator-icon">
+                                    </div>
+                                    <span class="creator-name">@version.CreatedByFullName</span>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                }
+
+            }
+        </div>
+    </div>
+
+</div>
+
+<!-- Confirmation Dialog -->
+@if (showConfirmationDialog)
+{
+    <div class="dialog-overlay" @onclick="HideReloadConfirmation">
+        <div class="dialog-container" @onclick:stopPropagation="true">
+            <div class="dialog-header">
+                <h3>Confirm Version Reload</h3>
+                <button class="dialog-close" @onclick="HideReloadConfirmation">
+                    <i class="fa-solid fa-times"></i>
+                </button>
+            </div>
+            <div class="dialog-body">
+                <p>Are you sure you want to reload this version?</p>
+                <p class="dialog-warning">Previously typed content in the text editor might be gone and replaced by this version's content.</p>
+            </div>
+            <div class="dialog-footer">
+                <button class="dialog-cancel" @onclick="HideReloadConfirmation">
+                    Cancel
+                </button>
+                <button class="dialog-confirm" @onclick="ConfirmReloadVersion">
+                    Yes, Reload Version
+                </button>
+            </div>
+        </div>
+    </div>
+}

@@ -4,13 +4,80 @@
 @using EbiWiki5.Services
 @layout MainLayout
 @inject ISubscriptionService SubscriptionService
+@inject IEmailService EmailService
 
 @using EbiWiki5.Components.Pages.Identity
 @using Microsoft.AspNetCore.Components.Authorization
 
 <h3>Newsletter Subscriptions</h3>
 
-
+<!-- Email Notification Section -->
+<div class="card mb-4">
+    <div class="card-header">
+        <h5>Send Email Notifications</h5>
+    </div>
+    <div class="card-body">
+        <div class="row">
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="emailSubject">Subject:</label>
+                    <input type="text" id="emailSubject" class="form-control" @bind="emailSubject" placeholder="Enter email subject..." />
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="form-group">
+                    <label for="emailType">Email Type:</label>
+                    <select id="emailType" class="form-control" @bind="selectedEmailType">
+                        <option value="single">Send to Single Email</option>
+                        <option value="bulk">Send to All Active Subscribers</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+        @if (selectedEmailType == "single")
+        {
+            <div class="row mt-3">
+                <div class="col-md-6">
+                    <div class="form-group">
+                        <label for="targetEmail">Target Email:</label>
+                        <input type="email" id="targetEmail" class="form-control" @bind="targetEmail" placeholder="Enter target email address..." />
+                    </div>
+                </div>
+            </div>
+        }
+        <div class="form-group mt-3">
+            <label for="emailBody">Message:</label>
+            <textarea id="emailBody" class="form-control" rows="6" @bind="emailBody" placeholder="Enter your message here..."></textarea>
+        </div>
+        <div class="form-group mt-3">
+            <label for="emailImage">Image (Optional):</label>
+            <InputFile id="emailImage" class="form-control" accept="image/*" OnChange="OnImageSelected" />
+            @if (!string.IsNullOrEmpty(selectedImagePath))
+            {
+                <small class="text-muted">Selected: @Path.GetFileName(selectedImagePath)</small>
+            }
+        </div>
+        <div class="mt-3">
+            <button class="btn btn-primary" @onclick="SendEmail" disabled="@isSendingEmail">
+                @if (isSendingEmail)
+                {
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    <span>Sending...</span>
+                }
+                else
+                {
+                    <span>Send Email</span>
+                }
+            </button>
+            @if (!string.IsNullOrEmpty(emailMessage))
+            {
+                <div class="alert @(emailSuccess ? "alert-success" : "alert-danger") mt-2">
+                    @emailMessage
+                </div>
+            }
+        </div>
+    </div>
+</div>
 
 <AuthorizeView>
     <Authorized>
@@ -52,6 +119,7 @@
                                 @if (s.IsActive)
                                 {
                                     <button class="btn btn-sm btn-danger" @onclick="() => ToggleSubscriptionState(s.subscriptionID)">Inactivate</button>
+                                    <button class="btn btn-sm btn-info" @onclick="() => SendSingleEmail(s.email)">Send Email</button>
                                 }
                                 else
                                 {
@@ -84,6 +152,16 @@
     private int _totalPages = 1;
     private string searchTerm = "";
 
+    // Email functionality
+    private string emailSubject = "";
+    private string emailBody = "";
+    private string selectedEmailType = "single";
+    private string targetEmail = "";
+    private bool isSendingEmail = false;
+    private string emailMessage = "";
+    private bool emailSuccess = false;
+    private string selectedImagePath = "";
+
     private async Task Search()
     {
         _pageIndex = 1;
@@ -95,7 +173,7 @@
         await LoadSubscriptionsAsync();
     }
 
-        private async Task LoadSubscriptionsAsync()
+    private async Task LoadSubscriptionsAsync()
     {
         int total = await SubscriptionService.GetTotalSubscriptions(searchTerm);
         _totalPages = (int)Math.Ceiling(total / (double)_pageSize);
@@ -130,5 +208,145 @@
         searchTerm = e.Value?.ToString() ?? "";
         _pageIndex = 1; // Reset to first page on new search
         await LoadSubscriptionsAsync();
+    }
+
+    private async Task OnImageSelected(InputFileChangeEventArgs e)
+    {
+        if (e.File != null)
+        {
+            // Save the uploaded file to a temporary location
+            var fileName = Path.GetRandomFileName() + Path.GetExtension(e.File.Name);
+            var filePath = Path.Combine(Path.GetTempPath(), fileName);
+
+            using var stream = e.File.OpenReadStream();
+            using var fileStream = File.Create(filePath);
+            await stream.CopyToAsync(fileStream);
+
+            selectedImagePath = filePath;
+            StateHasChanged();
+        }
+    }
+
+    private async Task SendEmail()
+    {
+        if (string.IsNullOrWhiteSpace(emailSubject) || string.IsNullOrWhiteSpace(emailBody))
+        {
+            emailMessage = "Please fill in both subject and message.";
+            emailSuccess = false;
+            return;
+        }
+
+        isSendingEmail = true;
+        emailMessage = "";
+        emailSuccess = false;
+
+        try
+        {
+            bool success = false;
+
+            if (selectedEmailType == "single")
+            {
+                if (string.IsNullOrWhiteSpace(targetEmail))
+                {
+                    emailMessage = "Please enter a target email address.";
+                    emailSuccess = false;
+                }
+                else
+                {
+                    if (!string.IsNullOrEmpty(selectedImagePath))
+                    {
+                        success = await EmailService.SendNewsletterWithImageAsync(targetEmail, emailSubject, emailBody, selectedImagePath);
+                    }
+                    else
+                    {
+                        success = await EmailService.SendNewsletterAsync(targetEmail, emailSubject, emailBody);
+                    }
+                    emailMessage = success ? "Email sent successfully!" : "Failed to send email. Please check your SMTP settings.";
+                    emailSuccess = success;
+                }
+            }
+            else if (selectedEmailType == "bulk")
+            {
+                // Get all active subscribers
+                var activeSubscribers = await SubscriptionService.GetActiveSubscribers();
+                var emailList = activeSubscribers.Select(s => s.email).ToList();
+
+                if (emailList.Any())
+                {
+                    if (!string.IsNullOrEmpty(selectedImagePath))
+                    {
+                        // Send with image
+                        var successCount = 0;
+                        foreach (var email in emailList)
+                        {
+                            if (await EmailService.SendNewsletterWithImageAsync(email, emailSubject, emailBody, selectedImagePath))
+                            {
+                                successCount++;
+                            }
+                        }
+                        success = successCount == emailList.Count;
+                        emailMessage = success
+                            ? $"Successfully sent newsletter with image to {emailList.Count} subscribers!"
+                            : $"Sent to {successCount} out of {emailList.Count} subscribers. Some emails failed.";
+                    }
+                    else
+                    {
+                        // Send without image
+                        success = await EmailService.SendBulkNewsletterAsync(emailList, emailSubject, emailBody);
+                        emailMessage = success
+                            ? $"Successfully sent newsletter to {emailList.Count} subscribers!"
+                            : "Failed to send some emails. Please check your SMTP settings.";
+                    }
+                    emailSuccess = success;
+                }
+                else
+                {
+                    emailMessage = "No active subscribers found.";
+                    emailSuccess = false;
+                }
+            }
+
+            if (emailSuccess)
+            {
+                emailSubject = "";
+                emailBody = "";
+            }
+        }
+        catch (Exception ex)
+        {
+            emailMessage = $"Error sending email: {ex.Message}";
+            emailSuccess = false;
+        }
+        finally
+        {
+            isSendingEmail = false;
+        }
+    }
+
+    private async Task SendSingleEmail(string email)
+    {
+        // Set default values for single email
+        emailSubject = "Newsletter from EBI Software";
+        emailBody = "Your newsletter content here...";
+        selectedEmailType = "single";
+        
+        // Actually send the email
+        await SendSingleEmailWithImage(email);
+    }
+
+    private async Task SendSingleEmailWithImage(string email)
+    {
+        if (!string.IsNullOrEmpty(selectedImagePath))
+        {
+            var success = await EmailService.SendNewsletterWithImageAsync(email, emailSubject, emailBody, selectedImagePath);
+            emailMessage = success ? "Email sent successfully with image!" : "Failed to send email.";
+            emailSuccess = success;
+        }
+        else
+        {
+            var success = await EmailService.SendNewsletterAsync(email, emailSubject, emailBody);
+            emailMessage = success ? "Email sent successfully!" : "Failed to send email.";
+            emailSuccess = success;
+        }
     }
 }

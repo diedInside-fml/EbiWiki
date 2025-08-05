@@ -1,0 +1,166 @@
+﻿@using EbiWiki5.Components.Layout
+@layout MainLayout
+@page "/textEditor"
+@using Blazored.TextEditor
+@using System.Text.Encodings.Web
+
+<div class="text-editor-container">
+    <BlazoredTextEditor @ref="QuillHtml">
+        <ToolbarContent>
+            <span class="ql-formats">
+                <select class="ql-header">
+                    <option selected=""></option>
+                    <option value="1"></option>
+                    <option value="2"></option>
+                    <option value="3"></option>
+                    <option value="4"></option>
+                    <option value="5"></option>
+                </select>
+            </span>
+            <span class="ql-formats">
+                <button class="ql-bold"></button>
+                <button class="ql-italic"></button>
+                <button class="ql-underline"></button>
+                <button class="ql-strike"></button>
+            </span>
+            <span class="ql-formats">
+                <select class="ql-color"></select>
+                <select class="ql-background"></select>
+            </span>
+            <span class="ql-formats">
+                <button class="ql-list" value="ordered"></button>
+                <button class="ql-list" value="bullet"></button>
+            </span>
+            <span class="ql-formats">
+                <button class="ql-link"></button>
+            </span>
+            <span class="ql-formats">
+                <button class="custom-button" type="button" title="Insert Anchor Link" @onclick="TriggerAnchorSettingAsync">
+                    <i class="fas fa-link"></i>
+                </button>
+            </span>
+            <span class="ql-formats">
+                <button type="button" class="custom-button" @onclick="TriggerImageUpload" title="Insert Image">
+                    <i class="fas fa-image"></i>
+                </button>
+            </span>
+            <span class="ql-formats dynamic-action-container">
+                @if (IsAddNewMode)
+                {
+                    <button type="button" class="dynamic-action-button" @onclick="OnPublishClick" title="Publish">
+                        <i class="fas fa-upload"></i>
+                        <span>PUBLISH</span>
+                    </button>
+                }
+                else if (IsEditMode)
+                {
+                    <button type="button" class="custom-button revert-version-button" @onclick="OnPageVersionClick" title="Revert Version">
+                        <i class="fas fa-rotate-left"></i>
+                        <span>REVERT</span>
+                    </button>
+
+
+                    <button type="button" class="dynamic-action-button edit-mode" @onclick="OnEditClick" title="Update">
+                        <i class="fas fa-edit"></i>
+                        <span>UPDATE</span>
+                    </button>
+
+                }
+            </span>
+        </ToolbarContent>
+
+        <EditorContent>
+            <h4>This Toolbar works with HTML</h4>
+            <a href="http://BlazorHelpWebsite.com">
+                BlazorHelpWebsite.com
+            </a>
+        </EditorContent>
+    </BlazoredTextEditor>
+</div>
+
+<InputFile id="hiddenFileInput" OnChange="OnImageSelected" style="display:none;" @ref="inputFile" />
+
+@if (showImageDialog)
+{
+    <div class="modal show d-block" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content p-3">
+                <h5>Image Info</h5>
+                <div class="mb-2">
+                    <label>Name:</label>
+                    <input class="form-control" @bind="imageName" />
+                </div>
+                <div class="mb-2">
+                    <label>Description (optional):</label>
+                    <input class="form-control" @bind="imageDescription" />
+                </div>
+                <div class="text-end">
+                    <button class="btn btn-primary" @onclick="InsertImage">Insert</button>
+                    <button class="btn btn-secondary" @onclick="CancelInsert">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show"></div>
+}
+
+
+@if (showAnchorDialog)
+{
+    <div class="modal show d-block custom-modal" tabindex="-1">
+        <div class="modal-dialog custom-modal-dialog">
+            <div class="modal-content p-4">
+                <h5 class="mb-3">Insert Anchor Link</h5>
+
+                <!-- Disabled text field -->
+                <div class="mb-3">
+                    <label>Anchor Text:</label>
+                    <input class="form-control" @bind="anchorText" disabled />
+                </div>
+
+                <!-- Dropdown or message -->
+                <div class="mb-3">
+                    <label>Select a header to anchor from the list:</label>
+                    @if (anchorHeaders == null || !anchorHeaders.Any())
+                    {
+                        <div class="alert alert-warning mt-2">
+                            No headers found. Please insert a header into the document first.
+                        </div>
+                    }
+                    else
+                    {
+                        <select class="form-control" @bind="selectedAnchor">
+                            <option value="" disabled hidden>-- Select a header --</option>
+                            @foreach (var header in anchorHeaders)
+                            {
+                                <option value="@header">@header</option>
+                            }
+                        </select>
+                    }
+                </div>
+
+                <!-- Action buttons -->
+                <div class="text-end">
+                    <button class="btn btn-primary me-2"
+                            @onclick="() => InsertAnchorLinkAsync(selectedAnchor)"
+                            disabled="@(!anchorHeaders?.Any() ?? true)">
+                        Insert
+                    </button>
+
+                    <button class="btn btn-secondary" @onclick="CancelAnchor">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop show"></div>
+}
+
+<br />
+<button class="btn btn-primary" @onclick="GetHTML">Get HTML</button>
+
+<br />
+<br />
+<div>
+    <b>HTML Output:</b><br />
+    @((MarkupString)QuillHTMLContent)
+</div>

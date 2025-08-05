@@ -8,5 +8,6 @@ namespace EbiWiki5.Services
         Task<List<Subscription>> GetSubscriptions(int pageIndex, int pageSize, string searchTerm);
         Task<int> GetTotalSubscriptions(string searchTerm);
         Task<bool> SwitchSubscriptionState(string id);
+        Task<List<Subscription>> GetActiveSubscribers();
     }
 }

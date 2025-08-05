@@ -3,6 +3,8 @@
 @using EbiWiki5.Components.Layout
 @using EbiWiki5.Models.Entities
 @using EbiWiki5.Data
+<!--here-->
+@using EbiWiki5.Helper
 @using EbiWiki5.Services
 @using Microsoft.EntityFrameworkCore
 @using static EbiWiki5.Models.DTOs.SystemManualNameOnly
@@ -13,6 +15,8 @@
 @inject IPageService PageService
 @inject NavigationManager Navigation
 @inject IJSRuntime JSRuntime
+<!--here-->
+@inject PageState PageState
 
 <h3>Wiki Navigation</h3> 
 
@@ -518,8 +522,8 @@
                                     @if (!isSelectionMode && !isSelectionModeDelete)
                                     {
                                         <div class="page-actions">
-                                            
-                                            <button class="btn-action edit" @onclick="() => EditPage(pages.PageID)" title="Edit Page">
+
+                                            <button class="btn-action edit" @onclick="() => EditPage(pages.PageID, topic.TopicID)" title="Edit Page">
                                                 <i class="fas fa-edit"></i>
                                             </button>
                                         </div>
@@ -799,9 +803,13 @@
         await JSRuntime.InvokeVoidAsync("alert", $"Viewing page {pageId}");
     }
 
-    private async Task EditPage(string pageId)
+    private void EditPage(string pageId, string topicId)
     {
-        await JSRuntime.InvokeVoidAsync("alert", $"Editing page {pageId}");
+        // here
+        PageState.LastPageId = pageId;
+        PageState.PageTopicId = topicId;
+        PageState.PageAction = "edit";
+        Navigation.NavigateTo($"/textEditor");
     }
 
     private async Task HidePage(string pageId, string topicId)

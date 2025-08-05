@@ -1,5 +1,7 @@
 ﻿using EbiWiki5.Models.Entities;
+using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
+using System.Data;
 
 namespace EbiWiki5.Data
 {
@@ -27,5 +29,32 @@ namespace EbiWiki5.Data
         public DbSet<Topic> tbl_Topic { get; set; }
         public DbSet<Category> tbl_Category { get; set; }
         public DbSet<SystemType> tbl_SystemType { get; set; }
+
+        // here
+        // Helper for getting SqlConnection
+        public SqlConnection GetSqlConnection()
+        {
+            var conn = Database.GetDbConnection();
+            if (conn is not SqlConnection sqlConn)
+                throw new InvalidOperationException("Database connection is not a SqlConnection.");
+
+            return sqlConn;
+        }
+
+        // Helper for creating stored procedure command
+        public async Task<SqlCommand> CreateStoredProcedureCommandAsync(string storedProcedureName)
+        {
+            var sqlConn = GetSqlConnection();
+
+            if (sqlConn.State != ConnectionState.Open)
+                await sqlConn.OpenAsync();
+
+            var cmd = new SqlCommand(storedProcedureName, sqlConn)
+            {
+                CommandType = CommandType.StoredProcedure
+            };
+
+            return cmd;
+        }
     }
 }

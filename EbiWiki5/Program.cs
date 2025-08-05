@@ -1,6 +1,8 @@
 using BlazorSimpleAuth;
 using EbiWiki5.Components;
 using EbiWiki5.Data;
+using EbiWiki5.Helper;
+using EbiWiki5.Models;
 using EbiWiki5.Services;
 using Microsoft.AspNetCore.Components.Authorization;
 using Microsoft.EntityFrameworkCore;
@@ -27,8 +29,16 @@ builder.Services.AddScoped<ITopicPageService, TopicPageService>();
 builder.Services.AddScoped<ICategoryService, CategoryService>();
 builder.Services.AddScoped<ITopicService, TopicService>();
 builder.Services.AddScoped<IPageService, PageService>();
+builder.Services.AddScoped<IEmailService, EmailService>();
+builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
 builder.Services.AddHttpContextAccessor();
-
+// here
+builder.Services.AddScoped<IPageService, PageService>();
+builder.Services.AddScoped<IPageVersionService, PageVersionService>();
+builder.Services.AddScoped<TempImageService>();
+builder.Services.AddScoped<PageState>();
+builder.Services.AddScoped<TempContent>();
+// until here
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.

@@ -1,19 +1,46 @@
 ﻿@page "/counter"
-@rendermode InteractiveServer
-
-<PageTitle>Counter</PageTitle>
-
-<h1>Counter</h1>
-
-<p role="status">Current count: @currentCount</p>
-
-<button class="btn btn-primary" @onclick="IncrementCount">Click me</button>
+@using EbiWiki5.Helper
+@using EbiWiki5.Models.DTOs.Pages
+@using EbiWiki5.Services
+@inject IPageService PageService
+@inject NavigationManager Navigation
+@inject PageState PageState
 
 @code {
-    private int currentCount = 0;
+    private PageDTO? Page;
+    private MarkupString RenderedContent;
 
-    private void IncrementCount()
+    protected override async Task OnInitializedAsync()
     {
-        currentCount++;
+        var pageId = PageState.LastPageId;
+
+        if (!string.IsNullOrEmpty(pageId))
+        {
+            Page = await PageService.GetPageByIdAsync(pageId);
+            if (Page != null)
+            {
+                RenderedContent = new MarkupString(Page.Content);
+            }
+        }
     }
 }
+
+@if (Page is null)
+{
+    <p>Loading page data...</p>
+}
+else
+{
+    <div class="container-fluid p-4">
+        <h3>Page ID: @Page.PageID</h3>
+        <p><b>Topic ID:</b> @Page.TopicID</p>
+        <p><b>Version:</b> @Page.Version</p>
+        <p><b>Created By:</b> @Page.CreatedBy</p>
+
+        <h4>Content:</h4>
+        <div>@RenderedContent</div>
+    </div>
+}
+
+<button class="ql-link" onclick="setTimeout(() => window.fixQuillTooltipPosition(), 100)"></button>
+
