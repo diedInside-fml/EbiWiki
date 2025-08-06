@@ -1,0 +1,22 @@
+﻿@using EbiWiki5.Components.Layout
+@layout MainLayout
+@page "/pageDisplay"
+
+@if (Page is null)
+{
+    <p>Loading page data...</p>
+}
+else
+{
+    <div class="container-fluid p-4">
+        <h3>Page ID: @Page.PageID</h3>
+        <p><b>Topic ID:</b> @Page.TopicID</p>
+        <p><b>Version:</b> @Page.Version</p>
+        <p><b>Created By:</b> @Page.CreatedBy</p>
+
+        <h4>Content:</h4>
+        <div>@RenderedContent</div>
+    </div>
+}
+
+

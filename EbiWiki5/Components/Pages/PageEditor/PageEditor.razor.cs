@@ -72,22 +72,44 @@ namespace EbiWiki5.Components.Pages.PageEditor
 
                 await JS.InvokeVoidAsync("pageEditorInterop.setEditorChangeHandler");
 
-                if (!string.IsNullOrEmpty(TempContent.TempContentString))
-                {
-                    var currentPath = Navigation.ToBaseRelativePath(Navigation.Uri);
-                    currentPath = "/" + currentPath.Split('#')[0];
-
-                    TempContent.TempContentString = AnchorLinkHelper.ReplaceAnchorLinks(TempContent.TempContentString, currentPath);
-
-                    await QuillHtml.LoadHTMLContent(TempContent.TempContentString);
-                    TempContent.TempContentString = string.Empty;
-
-                    await Task.Delay(100);
-                    isEditorDirty = true;
-                    _isPublishedOrEdited = false;
-                    await JS.InvokeVoidAsync("pageEditorInterop.triggerEditorDirty");
-                }
+                await LoadTextEditorContent();
             }
+        }
+
+        private async Task LoadTextEditorContent()
+        {
+            if (PageMode == "edit")
+            {
+                var tempDto = await PageService.GetPageByIdAsync(PageState.LastPageId ?? string.Empty);
+                if (tempDto == null)
+                {
+                    // Handle the case where the page does not exist — maybe throw, log, or use defaults
+                    throw new InvalidOperationException("Page data not found.");
+                }
+
+                await loadHtmlWithAnchorLinkHelper(tempDto.Content);
+            }
+
+            if (!string.IsNullOrEmpty(TempContent.TempContentString))
+            {
+                await loadHtmlWithAnchorLinkHelper(TempContent.TempContentString);
+                TempContent.TempContentString = string.Empty;
+
+                await Task.Delay(100);
+                isEditorDirty = true;
+                _isPublishedOrEdited = false;
+                await JS.InvokeVoidAsync("pageEditorInterop.triggerEditorDirty");
+            }
+        }
+
+        private async Task loadHtmlWithAnchorLinkHelper(string content)
+        {
+            var currentPath = Navigation.ToBaseRelativePath(Navigation.Uri);
+            currentPath = "/" + currentPath.Split('#')[0];
+
+            content = AnchorLinkHelper.ReplaceAnchorLinks(content, currentPath);
+
+            await QuillHtml.LoadHTMLContent(content);
         }
 
         [JSInvokable]
@@ -289,7 +311,7 @@ namespace EbiWiki5.Components.Pages.PageEditor
             PageState.LastPageId = newPageId;
             _isPublishedOrEdited = true;
             TempImageService.CleanupAll();
-            Navigation.NavigateTo("/counter", forceLoad: true);
+            Navigation.NavigateTo("/pageDisplay");
         }
 
         public async Task OnPublishClick()
@@ -299,7 +321,8 @@ namespace EbiWiki5.Components.Pages.PageEditor
 
             var dto = new CreateNewPageDTO
             {
-                TopicID = PageState.PageTopicId ?? string.Empty,
+                // here
+                TopicID = "TPC00000000001",
                 Content = htmlContent,
                 CreatedBy = "USR00000000001",
             };
@@ -324,14 +347,23 @@ namespace EbiWiki5.Components.Pages.PageEditor
             await PrepareEditorForSaveAsync();
             var htmlContent = await GetUpdatedHtmlWithCommittedImagesAsync();
 
+            // Make sure this method is async
+            var tempDto = await PageService.GetPageByIdAsync(PageState.LastPageId ?? string.Empty);
+            if (tempDto == null)
+            {
+                // Handle the case where the page does not exist — maybe throw, log, or use defaults
+                throw new InvalidOperationException("Page data not found.");
+            }
+
             var dto = new EditPageDTO
             {
-                PageID = PageState.LastPageId ?? string.Empty,
-                TopicID = PageState.PageTopicId ?? string.Empty,
+                PageID = tempDto.PageID,
+                TopicID = tempDto.TopicID,
                 Content = htmlContent,
+                //here
                 LastUpdateBy = "USR00000000001",
-                isActive = true,
-                isHidden = true
+                isActive = tempDto.IsActive,
+                isHidden = tempDto.IsHidden
             };
 
             try
